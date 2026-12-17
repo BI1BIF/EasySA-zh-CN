@@ -53,6 +53,8 @@ EasySA 替换 tinySA 的界面与操作流程，继续沿用 tinySA 的射频驱
 
 已通过DFU写入并完整回读：程序逐字节一致，16KB配置及校准区与本次刷写前一致。发布包不包含个人整机备份或校准数据。
 
+**历史升级头标签：**为保留当前已验证的实机文件，首个Release的升级头仍写作`EasySA4_0.30_ZH3`，实际运行与控制台版本是`EasySA4_0.30_ZH4`。SD升级信息页可能显示ZH3。全新构建会把升级头统一为ZH4；相同构建时间下，已确认差异仅为一个标签字符和对应4字节CRC，程序代码及其他数据相同。[独立构建对照](doc/zh/bench/source-build.json)
+
 验证包括47页逐像素比对、240帧动态增量/完整绘制对照、5000次字库缓存读取与淘汰、32位ASan/UBSan、实机菜单/信号页/设置/SD保存及消息消失。未做射频精度重校准、所有射频功能验收或长时间稳定性测试。
 
 ## 构建与测试
@@ -66,7 +68,7 @@ cd EasySA-zh-CN
 sh tools/build_zh.sh
 ```
 
-产物为`build-easy/EasySA4.bin`和`build-zh/EZH3.FNT`。脚本核对240KB边界、固件头尾并补齐SD更新CRC32。重编译时间戳可能使固件散列与已发布文件不同；已发布文件以Release的`SHA256SUMS.txt`为准。
+产物为`build-easy/EasySA4.bin`和`build-zh/EZH3.FNT`。脚本核对240KB边界、固件头尾并补齐SD更新CRC32。重编译时间戳和上述历史升级头标签会使散列与已发布文件不同；已发布文件以Release的`SHA256SUMS.txt`为准。构建脚本强制重编译版本字符串相关单元，避免切换VERSION时沿用旧目标文件。
 
 Debian/Ubuntu主机测试：
 

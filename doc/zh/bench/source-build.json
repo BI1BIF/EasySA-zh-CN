@@ -1,0 +1,19 @@
+{
+  "baseline_commit": "5543cbefa74e8d0042edda1e97621c785df7b2da",
+  "compiler": "Arm GNU Toolchain 13.2.Rel1",
+  "chibios_commit": "0cfe7f528599d634c7e77b27984b24b9ad0c4d4c",
+  "source_date_epoch": 1797520101,
+  "image_bytes": 237664,
+  "published_firmware_sha256": "50217323a0cba38aab28fce649bf2423861e00a732d364e83134819a668291cf",
+  "fresh_build_sha256": "aae966aaadb65086be814194292f8d3adb460cb94a36c1f07d1281261583019b",
+  "differing_offsets": [
+    459,
+    237660,
+    237661,
+    237662,
+    237663
+  ],
+  "explanation": "The preserved tested image has the legacy ZH3 update-header label. Runtime is ZH4. A clean build writes ZH4 in the update header and recomputes CRC32. All other program bytes match.",
+  "runtime_program_bytes_other_than_header_and_crc_match": true,
+  "published_image_was_not_modified": true
+}
