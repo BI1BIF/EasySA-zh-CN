@@ -15,13 +15,17 @@
 #include <string.h>
 #include <math.h>
 #include "ez_screens.h"
+#ifdef DT_USE_SD_FONTS
+#include "font_io.h"
+#endif
 #include "ez_touchcal.h"
+#include "zh_external.h"
 #include "fw_update.h"
 
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.30"
+#define EZ_VERSION "0.30 ZH4"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -48,7 +52,7 @@ bool sd_repeat;
 #ifdef __SD_FILE_BROWSER__
 char sd_preset_path[FF_LFN_BUF] = {0};
 #endif
-const char * const averageText[] = { "OFF", "MINH", "MAXH", "MAXD", " AVER4", "A16", "AVER", "QUASI", "TABLE", "DECONV"};
+const char * const averageText[] = { "关闭", "MINH", "MAXH", "MAXD", " AVER4", "A16", "AVER", "QUASI", "TABLE", "DECONV"};
 const char * const unit_string[MAX_UNIT_TYPE*2] = { "dBm", "dBmV", "dB"S_MICRO"V", "RAW", "Vrms", "Vpp", "W", "dBV",
                                                     "dB",  "dB",   "dB",           "RAW", "Vrms", "Vpp", "W", "dB" };
 // main.c pushes these when it starts in an output mode; EasySA has no menus
@@ -105,10 +109,8 @@ volatile bool ui_on_notice = false;
 
 static void ui_off_line(const char *s, int line)
 {
-  int w = 0;
-  for (const char *p = s; *p; p++)
-    w += wFONT_GET_WIDTH(*p);
-  ili9341_drawstring_10x14(s, (LCD_WIDTH - w)/2, (LCD_HEIGHT - wFONT_GET_HEIGHT)/2 + line*2*wFONT_STR_HEIGHT);
+  extern void ez_zh_line(int y, const char *text);
+  ez_zh_line((LCD_HEIGHT - 17)/2 + line*2*wFONT_STR_HEIGHT, s);
 }
 
 // "ui off" from a computer program (the EasySA App, the tinySA-App): EasySA steps
@@ -128,9 +130,9 @@ void set_ui(bool on)
     ez_dirty = true;
     return;
   }
-  show_now("REMOTE", "Controlled by", "remote computer",
-           "A program on the computer uses the tinySA. Touch the screen or press the jog "
-           "to use it here again.", NULL);
+  show_now("远程控制", "当前由", "电脑控制",
+           "电脑程序正在使用仪器，轻触屏幕或按滚轮"
+           "可恢复本机操作。", NULL);
   ui_off = true;
 }
 
@@ -154,6 +156,7 @@ void set_ui_text(char *text)
 
 void drawMessageBox(const char *header, char *text, uint32_t delay)
 {
+  dt_gfx_invalidate();
 #ifdef __UI_OFF__
   if (ui_off) {
     shell_printf("%s: %s\r\n", header, text);
@@ -423,43 +426,32 @@ static inline void touch_wait_released(void)
 }
 
 #define CALIBRATION_OFFSET 16
-#define TOUCH_MARK_W        9
-#define TOUCH_MARK_H        9
-#define TOUCH_MARK_X        4
-#define TOUCH_MARK_Y        4
-static const uint8_t touch_bitmap[]={
-  _BMP16(0b0000100000000000),
-  _BMP16(0b0100100100000000),
-  _BMP16(0b0010101000000000),
-  _BMP16(0b0000100000000000),
-  _BMP16(0b1111011110000000),
-  _BMP16(0b0000100000000000),
-  _BMP16(0b0010101000000000),
-  _BMP16(0b0100100100000000),
-  _BMP16(0b0000100000000000),
-};
 
-// A line of text in the 7x13 font, centred
+static void flush(int y, int h, const uint16_t *buf);
+void ez_zh_line(int y, const char *text) {
+  dt_gfx_begin(DT_RGB(0, 0, 0));
+  dt_text(LCD_WIDTH/2, y, &dt_font_micro, DT_RGB(255,255,255), DT_CENTER, text);
+  dt_gfx_render(y, y + dt_font_micro.height, spi_buffer, SPI_BUFFER_SIZE, flush);
+}
+
+void ez_zh_update_screen(const char *current, const char *next) {
+  ez_build_update(current, next, 0);
+  dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+}
+
+// A localized line, centred.
 static void cal_line(int y, const char *fmt, int a, int b)
 {
-  char t[48];
+  char t[80];
   plot_printf(t, sizeof t, fmt, a, b);
-  ili9341_drawstring_7x13(t, (LCD_WIDTH - (int)strlen(t) * 7) / 2, y);
+  ez_zh_line(y, t);
 }
 
 // One mark: the cross at (x, y), what to touch and how far along. The text stays
 // clear of the middle, where the fifth mark is.
 static void getTouchPoint(int x, int y, int step, int steps, const char *name, int16_t *data) {
-  ili9341_set_foreground(LCD_FG_COLOR);
-  ili9341_set_background(LCD_BG_COLOR);
-  ili9341_clear_screen();
-  ili9341_blitBitmap(x - TOUCH_MARK_X, y - TOUCH_MARK_Y, TOUCH_MARK_W, TOUCH_MARK_H, touch_bitmap);
-  cal_line(LCD_HEIGHT/2 + 40, "TOUCH CALIBRATION: %d OF %d", step, steps);
-  {
-    char t[40];
-    plot_printf(t, sizeof t, "TOUCH THE CROSS %s", name);
-    ili9341_drawstring_7x13(t, (LCD_WIDTH - (int)strlen(t) * 7) / 2, LCD_HEIGHT/2 + 60);
-  }
+  ez_build_touchcal(step, steps, x, y, name);
+  dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
   touch_wait_released();
   data[0] = last_touch_x;
   data[1] = last_touch_y;
@@ -472,11 +464,11 @@ static void getTouchPoint(int x, int y, int step, int steps, const char *name, i
 void touch_cal_exec(void)
 {
   static const struct { int16_t x, y; const char *name; } mark[5] = {
-    {CALIBRATION_OFFSET, CALIBRATION_OFFSET, "UPPER LEFT"},
-    {LCD_WIDTH - 1 - CALIBRATION_OFFSET, CALIBRATION_OFFSET, "UPPER RIGHT"},
-    {LCD_WIDTH - 1 - CALIBRATION_OFFSET, LCD_HEIGHT - 1 - CALIBRATION_OFFSET, "LOWER RIGHT"},
-    {CALIBRATION_OFFSET, LCD_HEIGHT - 1 - CALIBRATION_OFFSET, "LOWER LEFT"},
-    {LCD_WIDTH / 2, LCD_HEIGHT / 2, "IN THE MIDDLE"},
+    {CALIBRATION_OFFSET, CALIBRATION_OFFSET, "左上角"},
+    {LCD_WIDTH - 1 - CALIBRATION_OFFSET, CALIBRATION_OFFSET, "右上角"},
+    {LCD_WIDTH - 1 - CALIBRATION_OFFSET, LCD_HEIGHT - 1 - CALIBRATION_OFFSET, "右下角"},
+    {CALIBRATION_OFFSET, LCD_HEIGHT - 1 - CALIBRATION_OFFSET, "左下角"},
+    {LCD_WIDTH / 2, LCD_HEIGHT / 2, "中央"},
   };
   int16_t raw[5][2], target[5][2], cal[4];
   for (int i = 0; i < 5; i++) {
@@ -492,11 +484,11 @@ void touch_cal_exec(void)
   if (err >= 0 && err <= EZ_TOUCHCAL_MAX_ERR) {
     for (int i = 0; i < 4; i++) config.touch_cal[i] = cal[i];
     config_save();
-    cal_line(LCD_HEIGHT/2 - 16, "TOUCH CALIBRATION SAVED", 0, 0);
-    cal_line(LCD_HEIGHT/2 + 4, "LARGEST ERROR %d PIXELS", (int)(err + 0.5f), 0);
+    cal_line(LCD_HEIGHT/2 - 16, "触摸校准已保存", 0, 0);
+    cal_line(LCD_HEIGHT/2 + 4, "最大误差 %d 像素", (int)(err + 0.5f), 0);
   } else {
-    cal_line(LCD_HEIGHT/2 - 16, "NOT SAVED: A TOUCH MISSED ITS CROSS", 0, 0);
-    cal_line(LCD_HEIGHT/2 + 4, "THE OLD CALIBRATION STAYS. TRY AGAIN", 0, 0);
+    cal_line(LCD_HEIGHT/2 - 16, "未保存：触点偏离十字", 0, 0);
+    cal_line(LCD_HEIGHT/2 + 4, "保留原校准，请重试", 0, 0);
   }
   chThdSleepMilliseconds(2000);
   ez_dirty = true;
@@ -530,7 +522,7 @@ void touch_draw_test(void)
   ili9341_set_foreground(LCD_FG_COLOR);
   ili9341_set_background(LCD_BG_COLOR);
   ili9341_clear_screen();
-  ili9341_drawstring("TOUCH PANEL, DRAW LINES, PRESS BUTTON TO FINISH", OFFSETX, LCD_HEIGHT - FONT_GET_HEIGHT);
+  ez_zh_line(LCD_HEIGHT - 20, "轻触屏幕画线，按滚轮结束");
   while (touch_check() != EVT_TOUCH_PRESSED)
     ;
   do {
@@ -623,7 +615,7 @@ static uint8_t menu_sel;
 static uint8_t dfu_armed;            // Settings: the first press on Firmware update arms it
 
 // Text for the current frame (model strings point in here)
-static char txt[360];
+static char txt[512];
 static int txt_n;
 static const char *keep(const char *s)
 {
@@ -643,8 +635,8 @@ static char *cat_str(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; r
 // with a message instead of running on with a broken stack.
 #define EZ_LINE 128
 #define EZ_GUARD __attribute__((stack_protect))
-uint32_t __stack_chk_guard = 0x8A3E15D2;
-void __stack_chk_fail(void)
+__attribute__((used, externally_visible)) uint32_t __stack_chk_guard = 0x8A3E15D2;
+__attribute__((used, externally_visible)) void __stack_chk_fail(void)
 {
   ili9341_set_foreground(LCD_FG_COLOR);
   ili9341_set_background(LCD_BG_COLOR);
@@ -706,8 +698,8 @@ static const ezband_t bands[] = {
   // Australia and New Zealand, the 915-928 MHz LoRa / ISM band). Mobile phone
   // bands: the downlink, what the base stations send.
   {"CB",       GRP_DEV, RALL, SAME(26965, 27405)},
-  {"FM radio", GRP_DEV, RALL, {87500, 88000, 76000}, {108000, 108000, 108000}},
-  {"Airband",  GRP_DEV, RALL, SAME(118000, 137000)},
+  {"调频广播", GRP_DEV, RALL, {87500, 88000, 76000}, {108000, 108000, 108000}},
+  {"航空频段",  GRP_DEV, RALL, SAME(118000, 137000)},
   {"PMR446",   GRP_DEV, R1, SAME(446000, 446200)},
   {"ISM 433",  GRP_ISM, R1 | R3, SAME(433050, 434790)},
   {"ISM 868",  GRP_ISM, R1, SAME(863000, 870000)},
@@ -745,11 +737,11 @@ static const ezband_t bands[] = {
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
 #define BAND_2M  10
 #define BAND_20M 4
-static const char *const group_name[GROUP_COUNT] = {"Amateur HF", "Amateur VHF / UHF", "Radio and devices", "ISM", "Cellular network"};
+static const char *const group_name[GROUP_COUNT] = {"业余短波", "业余 VHF/UHF", "广播与设备", "ISM", "移动通信"};
 
 static uint8_t ez_region;            // 0, 1, 2: IARU Region 1, 2, 3
 static uint8_t ez_greet_off;         // 1: no greeting at power on
-static const char *const region_name[3] = {"1 Europe, Africa", "2 Americas", "3 Asia, Pacific"};
+static const char *const region_name[3] = {"1 欧洲、非洲", "2 美洲", "3 亚洲、太平洋"};
 
 static uint32_t cust_lo, cust_hi;                 // Custom range, kHz; 0 0: none yet
 
@@ -760,7 +752,7 @@ static bool band_ok(int b)
 }
 static uint32_t band_lo(int b)   { return b == BAND_CUSTOM ? cust_lo : bands[b].lo[ez_region]; }   // kHz
 static uint32_t band_hi(int b)   { return b == BAND_CUSTOM ? cust_hi : bands[b].hi[ez_region]; }
-static const char *band_name(int b) { return b == BAND_CUSTOM ? "Custom" : bands[b].name; }
+static const char *band_name(int b) { return b == BAND_CUSTOM ? "自定义" : bands[b].name; }
 static int band_group(int b)     { return b == BAND_CUSTOM ? -1 : bands[b].group; }
 
 // The n-th band of a group in the region in use, lowest first; -1 none
@@ -840,21 +832,21 @@ static const ezusual_t usual[] = {
   {10136, 10139, "FT8", RALL}, {14074, 14077, "FT8", RALL}, {18100, 18103, "FT8", RALL},
   {21074, 21077, "FT8", RALL}, {24915, 24918, "FT8", RALL}, {28074, 28077, "FT8", RALL},
   {50313, 50316, "FT8", RALL},
-  {121495, 121505, "Emergency", RALL},
+  {121495, 121505, "应急", RALL},
   // Region 1
-  {144295, 144305, "SSB calling", R1}, {144795, 144805, "APRS", R1}, {145495, 145505, "FM calling", R1},
-  {145594, 145800, "Repeater", R1},
-  {432195, 432205, "SSB calling", R1}, {433495, 433505, "FM calling", R1}, {438640, 439430, "Repeater", R1},
-  {433050, 434790, "ISM device", R1}, {446000, 446200, "PMR446", R1},
+  {144295, 144305, "SSB 呼叫", R1}, {144795, 144805, "APRS", R1}, {145495, 145505, "FM 呼叫", R1},
+  {145594, 145800, "中继", R1},
+  {432195, 432205, "SSB 呼叫", R1}, {433495, 433505, "FM 呼叫", R1}, {438640, 439430, "中继", R1},
+  {433050, 434790, "ISM 设备", R1}, {446000, 446200, "PMR446", R1},
   {868095, 868105, "LoRaWAN", R1}, {868295, 868305, "LoRaWAN", R1}, {868495, 868505, "LoRaWAN", R1},
   // Region 2
-  {144195, 144205, "SSB calling", R2}, {144385, 144395, "APRS", R2}, {146515, 146525, "FM calling", R2},
-  {145100, 145500, "Repeater", R2}, {146605, 147395, "Repeater", R2},
-  {432095, 432105, "SSB calling", R2}, {445995, 446005, "FM calling", R2},
+  {144195, 144205, "SSB 呼叫", R2}, {144385, 144395, "APRS", R2}, {146515, 146525, "FM 呼叫", R2},
+  {145100, 145500, "中继", R2}, {146605, 147395, "中继", R2},
+  {432095, 432105, "SSB 呼叫", R2}, {445995, 446005, "FM 呼叫", R2},
   {162395, 162555, "NOAA WX", R2}, {462545, 462730, "FRS/GMRS", R2}, {467545, 467730, "FRS/GMRS", R2},
   {151815, 151945, "MURS", R2}, {154565, 154605, "MURS", R2},
   // Region 3
-  {476400, 477420, "UHF CB", R3}, {433050, 434790, "ISM device", R3},
+  {476400, 477420, "UHF CB", R3}, {433050, 434790, "ISM 设备", R3},
 };
 
 static const char *usual_name(freq_t f)
@@ -917,7 +909,7 @@ static uint8_t tx_limit = 1;                     // -43 dBc
 // Signal Generator
 typedef struct { const char *name; uint8_t mod; uint16_t depth; uint32_t dev; } genmod_t;
 static const genmod_t gen_mods[] = {
-  {"OFF", MO_NONE, 0, 0}, {"AM 30 %", MO_AM, 30, 0}, {"AM 80 %", MO_AM, 80, 0},
+  {"关闭", MO_NONE, 0, 0}, {"AM 30 %", MO_AM, 30, 0}, {"AM 80 %", MO_AM, 80, 0},
   {"FM 2.5 kHz", MO_WFM, 0, 2500}, {"FM 5 kHz", MO_WFM, 0, 5000}, {"FM 75 kHz", MO_WFM, 0, 75000} };
 #define GEN_MODS (sizeof gen_mods / sizeof gen_mods[0])
 static const uint32_t gen_steps[] = {1000, 10000, 100000, 1000000, 10000000};
@@ -1079,21 +1071,21 @@ EZ_GUARD static void model_signal(void)
 {
   char b[EZ_LINE], *e;
   M.screen = EZ_SCR_SIGNAL;
-  M.title = "SIGNAL CHECK";
-  M.big_label = "LEVEL AT PEAK";
+  M.title = "信号检测";
+  M.big_label = "峰值电平";
   M.big_unit = "dBm";
   if (actual_rbw_x10) { fmt_rbw(b); M.chip[0] = keep(b); }
-  M.keys[0] = EZ_KEY_LEFT; M.keys[1] = "FREQ"; M.keys[2] = EZ_KEY_RIGHT; M.keys[3] = "SPAN"; M.keys[4] = "MENU";
+  M.keys[0] = EZ_KEY_LEFT; M.keys[1] = "频率"; M.keys[2] = EZ_KEY_RIGHT; M.keys[3] = "跨度"; M.keys[4] = "菜单";
   M.main_key = 1;
   ez_fmt_freq(b, sc_target, 4);
-  M.rows[0] = (ez_item_t){"TARGET", keep(b), 0, 0};
+  M.rows[0] = (ez_item_t){"目标频率", keep(b), 0, 0};
   ez_fmt_freq(b, sc_spans[sc_span], 0);
-  M.rows[3] = (ez_item_t){"SPAN  (PRESS JOG)", keep(b), 0, 0};
+  M.rows[3] = (ez_item_t){"跨度 (按滚轮切换)", keep(b), 0, 0};
   M.n_rows = 4;
   if (!sc_valid) {
-    M.verdict = "MEASURING";
-    M.rows[1] = (ez_item_t){"PEAK AT", NULL, 0, 0};
-    M.rows[2] = (ez_item_t){"OFFSET", NULL, 0, 0};
+    M.verdict = "测量中";
+    M.rows[1] = (ez_item_t){"峰值频率", NULL, 0, 0};
+    M.rows[2] = (ez_item_t){"频偏", NULL, 0, 0};
     return;
   }
   freq_t fp = getFrequency(sc_peak);
@@ -1101,11 +1093,11 @@ EZ_GUARD static void model_signal(void)
   ez_fmt_fixed(b, sc_level, 1);
   M.big = keep(b);
   if (snr < 6.0f) {
-    M.verdict = "NO SIGNAL"; M.verdict_warn = 1; M.rating = 0;
+    M.verdict = "无信号"; M.verdict_warn = 1; M.rating = 0;
   } else {
     M.verdict_good = 1;
     M.rating = sc_level >= -30 ? 5 : sc_level >= -50 ? 4 : sc_level >= -70 ? 3 : sc_level >= -90 ? 2 : 1;
-    static const char *const word[] = {"", "VERY WEAK", "WEAK", "MEDIUM", "GOOD", "STRONG"};
+    static const char *const word[] = {"", "极弱", "较弱", "中等", "良好", "较强"};
     M.verdict = word[M.rating];
   }
   e = fmt_smeter(b, sc_level, fp);
@@ -1114,21 +1106,21 @@ EZ_GUARD static void model_signal(void)
   M.sub = keep(b);
   if (snr >= 6.0f) {
     ez_fmt_freq(b, fp, 4);
-    M.rows[1] = (ez_item_t){"PEAK AT", keep(b), 0, 0};
+    M.rows[1] = (ez_item_t){"峰值频率", keep(b), 0, 0};
     int64_t off = (int64_t)fp - (int64_t)sc_target;
     e = b;
     *e++ = off < 0 ? '-' : '+';
     ez_fmt_freq(e, (freq_t)(off < 0 ? -off : off), 1);
-    M.rows[2] = (ez_item_t){"OFFSET", keep(b), 0, 0};
+    M.rows[2] = (ez_item_t){"频偏", keep(b), 0, 0};
   } else {
-    M.rows[1] = (ez_item_t){"PEAK AT", "-", 0, 0};
-    M.rows[2] = (ez_item_t){"OFFSET", "-", 0, 0};
+    M.rows[1] = (ez_item_t){"峰值频率", "-", 0, 0};
+    M.rows[2] = (ez_item_t){"频偏", "-", 0, 0};
   }
   chart_auto(sc_level);
   M.target = sc_target;
   M.marker = snr >= 6.0f ? sc_peak : -1;
   if (sc_level > -10.0f)
-    M.banner = "Very strong signal: put an attenuator before the RF input";
+    M.banner = "信号过强，请在 RF 输入端加衰减器";
 }
 
 static void sc_step(int dir)
@@ -1214,7 +1206,7 @@ EZ_GUARD __attribute__((noinline)) static void model_scan_info(void)
 {
   char b[EZ_LINE], *e;
   float lv = M.peaks[bs_sel].level;
-  M.info_title = "POWER IN MILLIWATT (mW)";
+  M.info_title = "功率单位说明 (mW)";
   e = ez_fmt_fixed(b, lv, 1);
   e = cat_str(e, " dBm  =  ");
   ez_fmt_mw(e, lv, true);
@@ -1232,17 +1224,17 @@ EZ_GUARD __attribute__((noinline)) static void model_scan_info(void)
   const char *x = strchr(m, 'e');
   if (x) {
     e = cat_str(b, x);
-    e = cat_str(e, " means: times ten to the power ");
+    e = cat_str(e, "表示乘以10的此数次方 ");
     e = cat_str(e, x + 1);
-    e = cat_str(e, ". Move the decimal point ");
+    e = cat_str(e, "，小数点左移 ");
     e = cat_str(e, x + 2);
-    cat_str(e, " places to the left.");
+    cat_str(e, "位。");
     M.info = keep(b);
   }
-  M.info2 = "Every 10 dB is a factor of ten: 0 dBm = 1 mW, -10 dBm = 0.1 mW, -20 dBm = 0.01 mW "
-            "(1e-2), -30 dBm = 0.001 mW (1e-3) ... -100 dBm = 1e-10 mW. Tap to close.";
+  M.info2 = "每10 dB相差10倍：0 dBm=1 mW，-10 dBm=0.1 mW，-20 dBm=0.01 mW"
+            "，-30 dBm=0.001 mW，以此类推。轻触关闭。";
   memset(M.keys, 0, sizeof M.keys);
-  M.keys[0] = "CLOSE";
+  M.keys[0] = "关闭";
   M.main_key = 0;
 }
 
@@ -1251,16 +1243,16 @@ EZ_GUARD static void model_scan(void)
   char b[EZ_LINE], *e;
   const char *bd_name = band_name(bs_band);
   M.screen = EZ_SCR_SCAN;
-  M.title = "BAND SCAN";
+  M.title = "频段扫描";
   M.help = 0;
   e = cat_str(b, bd_name);
   e = cat_str(e, "  ");
   fmt_range(e, bs_band);
   M.chip[0] = keep(b);
   if (actual_rbw_x10 && !bs_out_of_range) { fmt_rbw(b); M.chip[1] = keep(b); }
-  if (bs_hold) M.chip[2] = "MAX HOLD";
-  M.keys[0] = "BAND"; M.keys[1] = bs_hold ? "LIVE" : "HOLD"; M.keys[2] = "CHECK";
-  M.keys[3] = bs_wf ? "LIST" : "WATERFALL"; M.keys[4] = "MENU";
+  if (bs_hold) M.chip[2] = "峰值保持";
+  M.keys[0] = "频段"; M.keys[1] = bs_hold ? "实时" : "保持"; M.keys[2] = "检测";
+  M.keys[3] = bs_wf ? "列表" : "瀑布图"; M.keys[4] = "菜单";
   M.wf = bs_wf;
   M.main_key = bs_n ? 2 : -1;
   M.sel = bs_sel;
@@ -1268,13 +1260,13 @@ EZ_GUARD static void model_scan(void)
   M.f_stop = (freq_t)band_hi(bs_band) * 1000;
   M.ref = -20; M.range = 100;
   if (bs_out_of_range) {
-    M.note = "Turn on Ultra mode in Settings to scan this band";
-    e = cat_str(b, "This band is above ");
+    M.note = "扫描此频段前，请在设置中开启 Ultra 模式";
+    e = cat_str(b, "此频段高于 ");
     e = ez_fmt_freq(e, maxFreq, 0);
     M.banner = keep(b);
     return;
   }
-  if (!bs_valid) return;                          // "Measuring ..."
+  if (!bs_valid) return;                          // "测量中..."
   float top = -120;
   for (int i = 0; i < bs_n; i++) {
     freq_t f = getFrequency(bs_idx[i]);
@@ -1459,62 +1451,62 @@ EZ_GUARD static void model_tx(void)
   const char *bd_name = band_name(tx_band);
   float lim = tx_limits[tx_limit];
   M.screen = EZ_SCR_TX;
-  M.title = "TRANSMITTER CHECK";
+  M.title = "发射检测";
   M.chip[0] = bd_name;
   if (tx_att) {
-    e = cat_str(b, "EXT ATT ");
+    e = cat_str(b, "外接衰减 ");
     e = ez_fmt_uint(e, tx_att);
     cat_str(e, " dB");
     M.chip[1] = keep(b);
   } else {
-    M.chip[1] = "NO EXT ATT";
+    M.chip[1] = "未接衰减器";
     M.chip_warn = 2;
   }
-  M.keys[0] = "ATT"; M.keys[1] = "LIMIT"; M.keys[2] = "BAND"; M.keys[3] = "RESET"; M.keys[4] = "MENU";
-  if (tx_n && !tx_found) M.chip[2] = "HELD";   // ATT TEST OK takes its place, see below
-  M.big_label = "FUNDAMENTAL  (1H)";
+  M.keys[0] = "衰减"; M.keys[1] = "限值"; M.keys[2] = "频段"; M.keys[3] = "重置"; M.keys[4] = "菜单";
+  if (tx_n && !tx_found) M.chip[2] = "已保持";   // ATT TEST OK takes its place, see below
+  M.big_label = "基波 (1H)";
   M.big_unit = "dBm";
   M.limit = lim;
-  e = cat_str(b, "limit ");
+  e = cat_str(b, "限值 ");
   e = ez_fmt_fixed(e, lim, 0);
   cat_str(e, " dBc");
   M.limit_label = keep(b);
   // rows that do not need a measurement
   e = ez_fmt_uint(b, tx_att);
   cat_str(e, " dB");
-  M.rows[2] = (ez_item_t){"EXTERNAL ATTENUATOR  (JOG)", keep(b), 0, tx_att == 0};
+  M.rows[2] = (ez_item_t){"外接衰减 (滚轮调整)", keep(b), 0, tx_att == 0};
   // the input level that belongs to the shown fundamental; before it, the live one
   float in = tx_n ? tx_held_input() : tx_input;
   if (in > -149) {
     e = ez_fmt_fixed(b, in, 1);
     cat_str(e, " dBm");
-    M.rows[3] = (ez_item_t){"AT THE RF INPUT", keep(b), in <= -10.0f, in > -10.0f};
-  } else M.rows[3] = (ez_item_t){"AT THE RF INPUT", "-", 0, 0};
-  M.rows[0] = (ez_item_t){"WORST", "-", 0, 0};
-  M.rows[1] = (ez_item_t){"MARGIN", "-", 0, 0};
+    M.rows[3] = (ez_item_t){"RF 输入电平", keep(b), in <= -10.0f, in > -10.0f};
+  } else M.rows[3] = (ez_item_t){"RF 输入电平", "-", 0, 0};
+  M.rows[0] = (ez_item_t){"最差值", "-", 0, 0};
+  M.rows[1] = (ez_item_t){"余量", "-", 0, 0};
   M.n_rows = 4;
   // safety first: the live input level, whatever else is going on
   bool att_ok = tx_test_res == TR_OK;              // ATT TEST: the harmonics are the transmitter's
   if (tx_input > 0.0f)
-    M.banner = "DANGER: over 0 dBm at the RF input (max +6). Add attenuation now";
+    M.banner = "危险：输入超过 0 dBm，请立即增加衰减";
   else if (tx_test != TT_IDLE)
-    M.banner = "ATT TEST running: keep the transmitter keyed";
+    M.banner = "衰减测试中，请保持发射";
   else if (tx_test_res == TR_FAIL)
-    M.banner = "ATT TEST: the tinySA makes harmonics. Add external attenuation";
+    M.banner = "检测到仪器自身谐波，请增加外接衰减";
   else if (tx_input > -10.0f && !att_ok)
-    M.banner = "Over -10 dBm at the input: add attenuation, or ATT TEST (tap the bars)";
-  if (att_ok) M.chip[2] = "ATT TEST OK";
+    M.banner = "输入超过 -10 dBm，请加衰减或轻触柱状图测试";
+  if (att_ok) M.chip[2] = "衰减测试通过";
   if (!tx_n) {
-    M.verdict = tx_found ? "MEASURING" : "NO SIGNAL";
+    M.verdict = tx_found ? "测量中" : "无信号";
     M.verdict_warn = !tx_found;
     if (!tx_found) {
-      e = cat_str(b, "Key the transmitter on ");
+      e = cat_str(b, "请在此频段发射 ");
       e = cat_str(e, bd_name);
       M.sub = keep(b);
     } else {
-      e = cat_str(b, "Harmonic ");
+      e = cat_str(b, "谐波 ");
       e = ez_fmt_uint(e, tx_stage ? tx_stage : 1);
-      e = cat_str(e, " of ");
+      e = cat_str(e, " / ");
       ez_fmt_uint(e, tx_kmax);
       M.sub = keep(b);
     }
@@ -1524,7 +1516,7 @@ EZ_GUARD static void model_tx(void)
   ez_fmt_fixed(b, p0, 1);
   M.big = keep(b);
   e = fmt_power(b, p0);
-  e = cat_str(e, " at ");
+  e = cat_str(e, " 频率 ");
   ez_fmt_freq(e, tx_f0, 4);
   M.sub = keep(b);
   int worst = -1;
@@ -1536,28 +1528,28 @@ EZ_GUARD static void model_tx(void)
     if (dbc > wdbc) { wdbc = dbc; worst = k; }
   }
   bool clean = worst < 0 || wdbc <= lim;
-  M.verdict = clean ? "CLEAN" : "HARMONICS HIGH";
+  M.verdict = clean ? "谐波合格" : "谐波过高";
   M.verdict_good = clean;
   M.verdict_warn = !clean;
   if (tx_n < tx_kmax) {                           // not every harmonic yet
-    M.verdict = tx_found ? "MEASURING" : "INCOMPLETE";
+    M.verdict = tx_found ? "测量中" : "测量不完整";
     M.verdict_good = 0;
     M.verdict_warn = !tx_found;
   }
   // Over -10 dBm the tinySA may make harmonics of its own: no verdict from these
   // numbers, unless ATT TEST showed that it does not
-  if (tx_held_input() > -10.0f && !att_ok) M.verdict = "INPUT TOO STRONG", M.verdict_good = 0, M.verdict_warn = 1;
-  if (tx_test_res == TR_FAIL) M.verdict = "TINYSA HARMONICS", M.verdict_good = 0, M.verdict_warn = 1;
-  if (tx_test != TT_IDLE) M.verdict = "ATT TEST", M.verdict_good = 0, M.verdict_warn = 0;
+  if (tx_held_input() > -10.0f && !att_ok) M.verdict = "输入过强", M.verdict_good = 0, M.verdict_warn = 1;
+  if (tx_test_res == TR_FAIL) M.verdict = "仪器自身谐波", M.verdict_good = 0, M.verdict_warn = 1;
+  if (tx_test != TT_IDLE) M.verdict = "衰减测试", M.verdict_good = 0, M.verdict_warn = 0;
   if (worst > 0) {
     e = ez_fmt_uint(b, worst + 1);
     e = cat_str(e, "H  ");
     e = ez_fmt_fixed(e, wdbc, 0);
     cat_str(e, " dBc");
-    M.rows[0] = (ez_item_t){"WORST", keep(b), clean, !clean};
+    M.rows[0] = (ez_item_t){"最差值", keep(b), clean, !clean};
     e = ez_fmt_fixed(b, lim - wdbc, 0);
     cat_str(e, " dB");
-    M.rows[1] = (ez_item_t){"MARGIN", keep(b), clean, !clean};
+    M.rows[1] = (ez_item_t){"余量", keep(b), clean, !clean};
   }
 }
 
@@ -1575,9 +1567,9 @@ EZ_GUARD static void model_txdetail(void)
   char b[EZ_LINE], *e;
   model_tx();                                     // the same chips, verdict and banner
   M.screen = EZ_SCR_TXDETAIL;
-  M.title = "HARMONICS";
+  M.title = "谐波详情";
   memset(M.keys, 0, sizeof M.keys);
-  M.keys[0] = "RESET"; M.keys[1] = tx_test != TT_IDLE ? "STOP TEST" : "ATT TEST"; M.keys[2] = "BACK"; M.main_key = 2;
+  M.keys[0] = "重置"; M.keys[1] = tx_test != TT_IDLE ? "停止测试" : "衰减测试"; M.keys[2] = "返回"; M.main_key = 2;
   int kmax = tx_n > tx_kmax ? tx_n : tx_kmax;
   if (!kmax) kmax = 1;
   M.hn = kmax;
@@ -1589,39 +1581,39 @@ EZ_GUARD static void model_txdetail(void)
   if (!tx_n) M.hf[0] = 0;
   // the summary under the rows: ATT TEST, or the worst one against the limit
   if (tx_test != TT_IDLE) {
-    e = cat_str(b, "ATT TEST ");
+    e = cat_str(b, "衰减测试 ");
     e = cat_str(e, tx_test == TT_RUN_A ? "1/2" : "2/2");
-    e = cat_str(e, ", internal ");
+    e = cat_str(e, "，内置衰减 ");
     e = ez_fmt_fixed(e, tx_test_att[tx_test == TT_RUN_A ? 0 : 1], 0);
     e = cat_str(e, " dB: ");
     e = ez_fmt_uint(e, tx_stage ? tx_stage : 1);
     cat_str(e, "H");
     M.sub = keep(b);
   } else if (tx_test_res == TR_OK) {
-    e = cat_str(b, "ATT TEST OK: changed ");
+    e = cat_str(b, "测试通过，最大变化 ");
     e = ez_fmt_fixed(e, tx_test_dev, 1);
-    cat_str(e, " dB at most");
+    cat_str(e, " dB");
     M.sub = keep(b);
   } else if (tx_test_res == TR_FAIL) {
     e = ez_fmt_uint(b, tx_test_k + 1);
-    e = cat_str(e, "H changed ");
+    e = cat_str(e, "H 变化 ");
     e = ez_fmt_fixed(e, tx_test_dev, 1);
-    cat_str(e, " dB with 10 dB more inside");
+    cat_str(e, " dB (内置衰减增加 10 dB)");
     M.sub = keep(b);
   } else if (tx_test_res == TR_STOPPED) {
-    M.sub = "ATT TEST stopped: keep the PTT pressed";
+    M.sub = "测试停止，请保持按住 PTT";
   } else if (tx_test_res == TR_NEED_SIGNAL) {
-    M.sub = "ATT TEST: key the transmitter first";
+    M.sub = "请先开始发射再测试";
   } else if (tx_test_res == TR_TOO_STRONG) {
-    M.sub = "ATT TEST: over 0 dBm, add attenuation";
+    M.sub = "输入超过 0 dBm，请增加衰减";
   } else if (tx_n > 1 && M.rows[0].value && M.rows[1].value) {
-    e = cat_str(b, "worst ");
+    e = cat_str(b, "最差 ");
     e = cat_str(e, M.rows[0].value);
-    e = cat_str(e, ",  margin ");
+    e = cat_str(e, "，余量 ");
     cat_str(e, M.rows[1].value);
     M.sub = keep(b);
   } else if (tx_kmax && tx_kmax < TX_HARM) {
-    M.sub = "higher ones: above the range of the tinySA";
+    M.sub = "更高次谐波超出仪器范围";
   } else M.sub = NULL;
 }
 
@@ -1686,9 +1678,9 @@ EZ_GUARD static void model_gen(void)
 {
   char b[EZ_LINE], *e;
   M.screen = EZ_SCR_GEN;
-  M.title = "SIGNAL GENERATOR";
+  M.title = "信号发生器";
   bool square = gen_freq > GEN_SINE_MAX;
-  M.chip[0] = square ? "SQUARE WAVE" : "SINE";
+  M.chip[0] = square ? "方波" : "正弦波";
   M.chip_warn = square;
   // digits only for the huge font: MHz, 3 decimals below 1 GHz, 2 above
   {
@@ -1708,16 +1700,16 @@ EZ_GUARD static void model_gen(void)
   M.gen_on = gen_on;
   ez_fmt_freq(b, gen_steps[gen_step], 0);
   M.gen_step = keep(b);
-  e = cat_str(b, "Level ");
+  e = cat_str(b, "电平 ");
   e = ez_fmt_fixed(e, level_min(), 0);
-  e = cat_str(e, " to ");
+  e = cat_str(e, " 至 ");
   e = ez_fmt_fixed(e, level_max(), 0);
   e = cat_str(e, " dBm. ");
-  cat_str(e, square ? "Above 800 MHz: square wave, level not calibrated."
-                    : "Jog changes the marked value. Tap OUTPUT to switch it on or off.");
+  cat_str(e, square ? "800 MHz 以上为方波，电平未校准。"
+                    : "滚轮调整选中值，轻触输出按钮开关信号。");
   M.note = keep(b);
   // no ON / OFF key: a tap on the OUTPUT box switches the output
-  M.keys[0] = "FIELD"; M.keys[1] = "STEP"; M.keys[2] = "FREQ"; M.keys[3] = "MENU";
+  M.keys[0] = "选项"; M.keys[1] = "步进"; M.keys[2] = "频率"; M.keys[3] = "菜单";
   M.main_key = -1;
 }
 
@@ -1816,19 +1808,19 @@ static const char *fmt_width(char *b, freq_t w)
 EZ_GUARD static void model_filter(void)
 {
   char b[EZ_LINE], *e;
-  M.title = "FILTER TEST";
+  M.title = "滤波器测试";
   if (filt_state != FILT_DONE) {
     M.screen = EZ_SCR_NORMALIZE;
-    M.keys[0] = "START"; M.keys[1] = "STOP"; M.keys[2] = "REFERENCE"; M.keys[3] = "MENU";
+    M.keys[0] = "开始"; M.keys[1] = "停止"; M.keys[2] = "参考"; M.keys[3] = "菜单";
     M.main_key = 2;
-    e = cat_str(b, "Range ");
+    e = cat_str(b, "范围 ");
     e = ez_fmt_freq(e, (freq_t)filt_start * 1000, 3);
-    e = cat_str(e, " to ");
+    e = cat_str(e, " 至 ");
     e = ez_fmt_freq(e, (freq_t)filt_stop * 1000, 3);
-    cat_str(e, ". Press REFERENCE, wait, then put the filter in.");
+    cat_str(e, "。先测参考，再接入滤波器。");
     M.note = keep(b);
     if (filt_state == FILT_REF_RUN) {
-      e = cat_str(b, "MEASURING THE REFERENCE  ");
+      e = cat_str(b, "参考测量中 ");
       e = ez_fmt_uint(e, filt_count);
       e = cat_str(e, " / ");
       ez_fmt_uint(e, FILT_REF);
@@ -1837,11 +1829,11 @@ EZ_GUARD static void model_filter(void)
     return;
   }
   M.screen = EZ_SCR_FILTER;
-  M.chip[0] = "NORMALIZED";
+  M.chip[0] = "已归一化";
   if (actual_rbw_x10) { fmt_rbw(b); M.chip[1] = keep(b); }
-  M.keys[0] = "START"; M.keys[1] = "STOP"; M.keys[2] = "REFERENCE"; M.keys[3] = "MEASURE"; M.keys[4] = "MENU";
+  M.keys[0] = "开始"; M.keys[1] = "停止"; M.keys[2] = "参考"; M.keys[3] = "测量"; M.keys[4] = "菜单";
   M.main_key = 3;
-  M.big_label = EZ_MINUS "3 dB WIDTH";
+  M.big_label = EZ_MINUS "3 dB 带宽";
   M.trace = actual_t;
   M.n_trace = sweep_points;
   M.f_start = getFrequency(0);
@@ -1849,14 +1841,14 @@ EZ_GUARD static void model_filter(void)
   M.ref = 5; M.range = 80;
   M.n_rows = 4;
   if (filt_ref_level < -95.0f)
-    M.banner = "Weak reference: is the noise source on? Press REFERENCE again";
+    M.banner = "参考信号弱，请开启噪声源后重测参考";
   if (filt_count < FILT_READY) {
-    e = cat_str(b, "MEASURING ");
+    e = cat_str(b, "测量中 ");
     e = ez_fmt_uint(e, filt_count);
     e = cat_str(e, " / ");
     ez_fmt_uint(e, FILT_READY);
     M.verdict = keep(b);
-    M.sub = "MEASURE starts again after a change";
+    M.sub = "修改后按测量重新开始";
     return;
   }
   int n = sweep_points, peak = 0;
@@ -1872,53 +1864,53 @@ EZ_GUARD static void model_filter(void)
   // insertion loss: at the peak, against the reference
   e = ez_fmt_fixed(b, -top < 0 ? 0 : -top, 1);
   cat_str(e, " dB");
-  M.rows[0] = (ez_item_t){"INSERTION LOSS", keep(b), 0, 0};
+  M.rows[0] = (ez_item_t){"插入损耗", keep(b), 0, 0};
   if (lo_in && hi_in) {
     freq_t fl = filt_freq(lo3), fh = filt_freq(hi3);
-    M.verdict = "BAND PASS";
+    M.verdict = "带通";
     M.big_unit = fmt_width(b, fh - fl);
     M.big = keep(b);
-    e = cat_str(b, "centre ");
+    e = cat_str(b, "中心 ");
     ez_fmt_freq(e, (fl + fh) / 2, 3);
     M.sub = keep(b);
     e = ez_fmt_freq(b, fl, 3);
     e = cat_str(e, " / ");
     ez_fmt_freq(e, fh, 3);
-    M.rows[1] = (ez_item_t){EZ_MINUS "3 dB EDGES", keep(b), 0, 0};
+    M.rows[1] = (ez_item_t){EZ_MINUS "3 dB 边界", keep(b), 0, 0};
     if (lo40 >= 0 && hi40 < n) {
       freq_t w40 = filt_freq(hi40) - filt_freq(lo40);
       ez_fmt_freq(b, w40, 3);
-      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB WIDTH", keep(b), 0, 0};
+      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB 带宽", keep(b), 0, 0};
       ez_fmt_fixed(b, (float)w40 / (float)(fh - fl), 1);
-      M.rows[3] = (ez_item_t){"SHAPE FACTOR 40 / 3", keep(b), 0, 0};
+      M.rows[3] = (ez_item_t){"矩形系数 40/3", keep(b), 0, 0};
     } else {
-      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB WIDTH", "outside the range", 0, 0};
-      M.rows[3] = (ez_item_t){"SHAPE FACTOR 40 / 3", "-", 0, 0};
+      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB 带宽", "超出范围", 0, 0};
+      M.rows[3] = (ez_item_t){"矩形系数 40/3", "-", 0, 0};
     }
     return;
   }
   if (lo_in || hi_in) {                           // one edge: low pass or high pass
     float edge = hi_in ? hi3 : lo3, e40 = hi_in ? hi40 : lo40;
-    M.verdict = hi_in ? "LOW PASS" : "HIGH PASS";
-    M.big_label = "CORNER (" EZ_MINUS "3 dB)";
+    M.verdict = hi_in ? "低通" : "高通";
+    M.big_label = "截止点 (" EZ_MINUS "3 dB)";
     freq_t fc = filt_freq(edge);
     M.big_unit = fmt_width(b, fc);
     M.big = keep(b);
-    M.sub = "the other edge is outside the range";
+    M.sub = "另一侧边界超出范围";
     ez_fmt_freq(b, fc, 3);
-    M.rows[1] = (ez_item_t){EZ_MINUS "3 dB AT", keep(b), 0, 0};
+    M.rows[1] = (ez_item_t){EZ_MINUS "3 dB 频率", keep(b), 0, 0};
     if (e40 >= 0 && e40 < n) {
       ez_fmt_freq(b, filt_freq(e40), 3);
-      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB AT", keep(b), 0, 0};
-    } else M.rows[2] = (ez_item_t){EZ_MINUS "40 dB AT", "outside the range", 0, 0};
+      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB 频率", keep(b), 0, 0};
+    } else M.rows[2] = (ez_item_t){EZ_MINUS "40 dB 频率", "超出范围", 0, 0};
     M.rows[3] = (ez_item_t){"", NULL, 0, 0};
     M.n_rows = 3;
     return;
   }
-  M.verdict = "FLAT";                             // no edge inside the range
+  M.verdict = "平坦";                             // no edge inside the range
   M.verdict_warn = 1;
-  M.sub = "no -3 dB edge in the range: widen it, or is the filter in?";
-  M.rows[1] = (ez_item_t){EZ_MINUS "3 dB EDGES", "outside the range", 0, 0};
+  M.sub = "未找到 -3 dB 边界，请扩大范围或检查滤波器";
+  M.rows[1] = (ez_item_t){EZ_MINUS "3 dB 边界", "超出范围", 0, 0};
   M.n_rows = 2;
 }
 
@@ -1932,7 +1924,7 @@ static void go(uint8_t screen);
 static void list_open(uint8_t kind, uint8_t sel);
 static uint8_t st_phase;
 static uint8_t st_failed;            // fail or critical in the last full run
-static const char *st_result;        // for the Settings list: "pass" / "2 failed", NULL not run
+static const char *st_result;        // for the Settings list: "通过" / "2 failed", NULL not run
 static char st_result_buf[16];
 
 static void st_start(void)
@@ -1984,9 +1976,9 @@ static void st_finish(void)
     if (ez_selftest_state(i, &c) >= 2) st_failed++;
   if (st_failed) {
     char *e = ez_fmt_uint(st_result_buf, st_failed);
-    cat_str(e, " failed");
+    cat_str(e, "项失败");
     st_result = st_result_buf;
-  } else st_result = "pass";
+  } else st_result = "通过";
   st_phase = ST_DONE;
   sweep_off();
 }
@@ -1996,12 +1988,12 @@ EZ_GUARD static void model_selftest(void)
   char b[EZ_LINE], *e;
   const char *c, *hint;
   M.screen = EZ_SCR_SELFTEST;
-  M.title = "SELF TEST";
+  M.title = "自检";
   M.st_cur = -1;
   if (st_phase == ST_IDLE) {
-    M.note = "The tinySA checks itself with its own test signal; this takes a while. "
-             "Your settings and calibration stay as they are. Then press START.";
-    M.keys[0] = "START"; M.keys[1] = "BACK"; M.main_key = 0;
+    M.note = "仪器使用内部信号进行自检，请稍候。"
+             "设置与校准保留，接好线后按开始。";
+    M.keys[0] = "开始"; M.keys[1] = "返回"; M.main_key = 0;
     return;
   }
   int n = st_count(), fails = 0, done = 0;
@@ -2009,7 +2001,7 @@ EZ_GUARD static void model_selftest(void)
   for (int i = 0; i < n; i++) {
     int st = ez_selftest_state(i, &c);
     M.st_status[i] = st;
-    M.st_cause[i] = c;
+    M.st_cause[i] = zh_external(c);
     if (st >= 2) fails++;
     if (st != 0) done++;
   }
@@ -2017,35 +2009,35 @@ EZ_GUARD static void model_selftest(void)
   if (st_phase == ST_RUNNING) {
     int step = ez_selftest_step();
     if (!waiting && step < n) M.st_cur = step;
-    e = cat_str(b, "RUNNING TEST ");
+    e = cat_str(b, "正在测试 ");
     e = ez_fmt_uint(e, (step < n ? step : n - 1) + 1);
-    e = cat_str(e, " OF ");
+    e = cat_str(e, " / ");
     ez_fmt_uint(e, n);
     M.verdict = keep(b);
     if (waiting && !fails && done == n) {         // all passed, the test waits for a touch to end
-      M.verdict = "ALL PASSED. TOUCH THE SCREEN";
+      M.verdict = "全部通过，轻触屏幕继续";
       M.verdict_good = 1;
-    } else if (waiting && hint) M.banner = hint;
+    } else if (waiting && hint) M.banner = zh_external(hint);
     return;
   }
   if (fails) {
     e = ez_fmt_uint(b, fails);
-    e = cat_str(e, " OF ");
+    e = cat_str(e, " / ");
     e = ez_fmt_uint(e, n);
-    cat_str(e, " TESTS FAILED");
+    cat_str(e, "项测试失败");
     M.verdict = keep(b);
     M.verdict_warn = 1;
   } else if (done < n) {
-    M.verdict = "STOPPED BEFORE THE END";
+    M.verdict = "测试已中止";
     M.verdict_warn = 1;
   } else {
-    e = cat_str(b, "ALL ");
+    e = cat_str(b, "全部 ");
     e = ez_fmt_uint(e, n);
-    cat_str(e, " TESTS PASSED");
+    cat_str(e, "项测试通过");
     M.verdict = keep(b);
     M.verdict_good = 1;
   }
-  M.keys[0] = "AGAIN"; M.keys[1] = "BACK"; M.main_key = 0;
+  M.keys[0] = "重测"; M.keys[1] = "返回"; M.main_key = 0;
 }
 
 //------------------------------------------------------------------------------
@@ -2055,7 +2047,7 @@ static uint8_t kp_sel, kp_return, kp_target;   // target: 0 the screen's frequen
 enum { KP_FREQ, KP_DATE, KP_TIME };              // what the keypad is for
 static uint8_t kp_mode;
 static void note(const char *text);
-static const char *kp_title = "FREQUENCY";
+static const char *kp_title = "频率";
 static char kp_text[16];
 
 // "433.92" and a unit to Hz, without floats; 0 if it does not parse
@@ -2084,7 +2076,7 @@ static void kp_open_for(uint8_t target, const char *title)
   kp_sel = 11;                 // MHz
   ez_screen = EZ_SCR_KEYPAD;
 }
-static void kp_open(void) { kp_open_for(0, "FREQUENCY"); }
+static void kp_open(void) { kp_open_for(0, "频率"); }
 
 //------------------------------------------------------------------------------
 // Date and time (Settings): the keypad as a plain number, first the date
@@ -2115,7 +2107,7 @@ static char *fmt_clock(char *p)
 
 static void kp_open_clock(uint8_t mode)
 {
-  kp_open_for(0, mode == KP_DATE ? "DATE" : "TIME");
+  kp_open_for(0, mode == KP_DATE ? "日期" : "时间");
   kp_return = EZ_SCR_LIST;
   kp_mode = mode;
 }
@@ -2126,12 +2118,12 @@ static void kp_clock_ok(void)
   int n = strlen(t), v[3];
   if (kp_mode == KP_DATE) {
     static const uint8_t mdays[12] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    if (n != 8) { note("Type 8 digits: YYYYMMDD"); return; }
+    if (n != 8) { note("输入8位日期 YYYYMMDD"); return; }
     v[0] = atoi_n(t, 4); v[1] = atoi_n(t + 4, 2); v[2] = atoi_n(t + 6, 2);
     bool leap = v[0] % 4 == 0;
     if (v[0] < 2000 || v[0] > 2099 || v[1] < 1 || v[1] > 12 || v[2] < 1 ||
         v[2] > mdays[v[1] - 1] - (v[1] == 2 && !leap)) {
-      note("Not a valid date");
+      note("日期无效");
       kp_text[0] = 0;
       return;
     }
@@ -2143,13 +2135,13 @@ static void kp_clock_ok(void)
     kp_open_clock(KP_TIME);
     return;
   }
-  if (n != 4) { note("Type 4 digits: HHMM"); return; }
+  if (n != 4) { note("输入4位时间 HHMM"); return; }
   v[0] = atoi_n(t, 2); v[1] = atoi_n(t + 2, 2);
-  if (v[0] > 23 || v[1] > 59) { note("Not a valid time"); kp_text[0] = 0; return; }
+  if (v[0] > 23 || v[1] > 59) { note("时间无效"); kp_text[0] = 0; return; }
   rtc_set_time(kp_date_bcd, to_bcd(v[0]) << 16 | to_bcd(v[1]) << 8);
   kp_mode = KP_FREQ;
   ez_screen = EZ_SCR_LIST;
-  note("The clock is set");
+  note("时钟已设置");
 }
 
 static void kp_key(int k)
@@ -2175,7 +2167,7 @@ static void kp_key(int k)
     uint32_t k = (uint32_t)(f / 1000);
     if (f && k <= 7000000) {
       if (kp_target == 3) cust_lo = k; else cust_hi = k;
-      if (cust_lo && cust_hi && cust_lo >= cust_hi) note("Stop must be above start");
+      if (cust_lo && cust_hi && cust_lo >= cust_hi) note("终止频率必须高于起始频率");
       ez_store();
     }
     return;
@@ -2212,7 +2204,7 @@ EZ_GUARD static void model_keypad(void)
   }
   *e = 0;
   M.kp_value = keep(b);
-  e = cat_str(b, kp_mode == KP_DATE ? "TYPE THE DATE: YYYYMMDD, THEN OK.  NOW " : "TYPE THE TIME: HHMM, THEN OK.  NOW ");
+  e = cat_str(b, kp_mode == KP_DATE ? "输入日期 YYYYMMDD 后确定，当前 " : "输入时间 HHMM 后确定，当前 ");
   fmt_clock(e);
   M.kp_hint = keep(b);
   M.kp_plain = true;
@@ -2247,26 +2239,29 @@ void usb_disk_mode(void)
   while (shell_direct_cmd && chVTGetSystemTimeX() - start < MS2ST(2000))   // a command may use SPI1
     chThdSleepMilliseconds(5);
   if (shell_direct_cmd)
-    error = "The tinySA is busy: try again.";
+    error = "仪器忙，请稍后重试";
   else if (!SD_Inserted())
-    error = "No SD card inserted.";
+    error = "未插入 SD 卡";
   else {
 #ifdef __MCU_CLOCK_SHIFT__
     clock_at_48MHz();                             // the sweep shifts the MCU clock, which also clocks USB
 #endif
     SD_PowerOff();                                // a full card initialization
     if ((disk_initialize(0) & STA_NOINIT) || disk_ioctl(0, GET_SECTOR_COUNT, &blocks) != RES_OK || blocks == 0)
-      error = "SD card error.";
+      error = "SD 卡错误";
   }
   char b[40];
-  plot_printf(b, sizeof b, "SD card, %d MB", (int)(blocks / 2048));
+  plot_printf(b, sizeof b, "SD 卡，%d MB", (int)(blocks / 2048));
   if (error)
-    show_now("USB DISK", error, NULL, "Touch the screen or press the jog to go back.", "BACK");
+    show_now("USB 磁盘", error, NULL, "轻触屏幕或按滚轮返回", "返回");
   else
-    show_now("USB DISK", "The SD card is a USB drive", b,
-             "Copy the files on the computer. Measuring is stopped. When you are done, eject "
-             "the drive on the computer, then touch the screen or press the jog.", "DONE");
+    show_now("USB 磁盘", "SD 卡已连接电脑", b,
+             "可在电脑上复制文件，测量已暂停。完成后先弹出磁盘，"
+             "再轻触屏幕或按滚轮返回。", "完成");
   ili9341_bulk_finish();                          // no SPI1 use from here until msc_medium_stop()
+#ifdef DT_USE_SD_FONTS
+  font_io_suspend(true);
+#endif
   msc_exit_request = false;
   touch_wait_release();
   if (!error)
@@ -2283,6 +2278,9 @@ void usb_disk_mode(void)
   }
   if (!error)
     msc_medium_stop();
+#ifdef DT_USE_SD_FONTS
+  font_io_suspend(false);
+#endif
   SD_PowerOff();                                  // the computer may have changed the card
   msc_exit_request = false;
   msc_enter_request = false;
@@ -2313,11 +2311,11 @@ static bool fw_scan(void)
 {
   fw_count = 0;
   fw_pick = -1;
-  if (!SD_Inserted()) { note("No SD card inserted"); return false; }
+  if (!SD_Inserted()) { note("未插入 SD 卡"); return false; }
   DIR dir;
   FILINFO fi;
   SD_PowerOff();
-  if (f_mount(fs_volume, "", 1) != FR_OK || f_opendir(&dir, "") != FR_OK) { note("SD card error"); return false; }
+  if (f_mount(fs_volume, "", 1) != FR_OK || f_opendir(&dir, "") != FR_OK) { note("SD 卡错误"); return false; }
   while (fw_count < FW_FILES && f_readdir(&dir, &fi) == FR_OK && fi.fname[0]) {
     if (fi.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
     const char *n = is_bin(fi.fname) ? fi.fname : fi.altname;
@@ -2327,7 +2325,7 @@ static bool fw_scan(void)
     fw_count++;
   }
   f_closedir(&dir);
-  if (!fw_count) { note("No .bin file on the SD card"); return false; }
+  if (!fw_count) { note("SD 卡中没有 .bin 固件"); return false; }
   return true;
 }
 
@@ -2337,7 +2335,7 @@ static void fw_ask(int i)
   int err = fwu_begin();
   if (err == FWU_OK) err = fwu_read_header(fw_name[i], &fw_new);
   fwu_end();
-  if (err != FWU_OK) { note(fwu_error_text(err)); return; }
+  if (err != FWU_OK) { note(zh_external(fwu_error_text(err))); return; }
   fw_pick = i;
 }
 
@@ -2349,7 +2347,7 @@ static void fw_install(void)
   int err = fwu_begin();
   if (err == FWU_OK) err = fwu_read_header(fw_name[i], &fw_new);
   if (err == FWU_OK) {
-    show_now("INSTALL FIRMWARE", "Checking the file ...", NULL, "This takes a few seconds.", NULL);
+    show_now("安装固件", "正在检查文件...", NULL, "请稍候", NULL);
     err = fwu_prepare(fw_name[i], &fw_new);
   }
   if (err == FWU_OK) {
@@ -2357,7 +2355,7 @@ static void fw_install(void)
     fwu_start();                                  // writes the flash and restarts the tinySA
   }
   fwu_end();
-  note(fwu_error_text(err));
+  note(zh_external(fwu_error_text(err)));
 }
 
 static int list_count(void)
@@ -2373,76 +2371,76 @@ EZ_GUARD static void model_list(void)
   M.screen = EZ_SCR_LIST;
   M.n_items = list_count();
   M.sel = list_sel;
-  M.keys[0] = "UP"; M.keys[1] = "DOWN"; M.keys[3] = "BACK"; M.main_key = 2;
+  M.keys[0] = "上移"; M.keys[1] = "下移"; M.keys[3] = "返回"; M.main_key = 2;
   if (list_kind == LIST_SETTINGS) {
-    M.title = "SETTINGS";
-    M.keys[2] = "CHANGE";
-    M.items[SET_THEME]      = (ez_item_t){"Theme", ez_themes[ez_theme].name, 0, 0};
-    M.items[SET_REGION]     = (ez_item_t){"IARU region (band limits)", region_name[ez_region], 0, 0};
+    M.title = "设置";
+    M.keys[2] = "修改";
+    M.items[SET_THEME]      = (ez_item_t){"主题", ez_themes[ez_theme].name, 0, 0};
+    M.items[SET_REGION]     = (ez_item_t){"IARU 分区 (频段范围)", region_name[ez_region], 0, 0};
     fmt_clock(b);
-    M.items[SET_CLOCK]      = (ez_item_t){"Date and time", keep(b), 0, 0};
-    M.items[SET_ULTRA]      = (ez_item_t){"Ultra mode (above 800 MHz)", config.ultra ? "ON" : "OFF", config.ultra, 0};
-    M.items[SET_SELFTEST]   = (ez_item_t){"Self test", st_result, st_failed == 0 && st_result, st_failed > 0};
-    M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", "5 points", 0, 0};
-    M.items[SET_GREETING]   = (ez_item_t){"Greeting at power on", ez_greet_off ? "OFF" : "ON", 0, 0};
-    M.items[SET_USB_DISK]   = (ez_item_t){"SD card as USB drive", NULL, 0, 0};
-    M.items[SET_SD_UPDATE]  = (ez_item_t){"Install firmware from SD card", NULL, 0, 0};
-    M.items[SET_DFU]        = (ez_item_t){"Firmware update (DFU)", dfu_armed ? "press again" : NULL, 0, dfu_armed};
+    M.items[SET_CLOCK]      = (ez_item_t){"日期与时间", keep(b), 0, 0};
+    M.items[SET_ULTRA]      = (ez_item_t){"Ultra 模式 (800 MHz 以上)", config.ultra ? "开启" : "关闭", config.ultra, 0};
+    M.items[SET_SELFTEST]   = (ez_item_t){"自检", st_result, st_failed == 0 && st_result, st_failed > 0};
+    M.items[SET_TOUCH_CAL]  = (ez_item_t){"触摸校准", "五点校准", 0, 0};
+    M.items[SET_GREETING]   = (ez_item_t){"开机问候", ez_greet_off ? "关闭" : "开启", 0, 0};
+    M.items[SET_USB_DISK]   = (ez_item_t){"SD 卡连接电脑", NULL, 0, 0};
+    M.items[SET_SD_UPDATE]  = (ez_item_t){"从 SD 卡安装固件", NULL, 0, 0};
+    M.items[SET_DFU]        = (ez_item_t){"固件更新 (DFU)", dfu_armed ? "再次按下" : NULL, 0, dfu_armed};
     M.items[SET_ABOUT]      = (ez_item_t){"EasySA " EZ_VERSION, VERSION, 0, 0};
     return;
   }
   if (list_kind == LIST_FIRMWARE) {
     if (fw_pick >= 0) {                           // ask: the versions side by side
-      e = cat_str(b, "Installed: ");
+      e = cat_str(b, "当前：");
       cat_str(e, fw_header.version);
       M.info_big[0] = keep(b);
-      e = cat_str(b, "New: ");
+      e = cat_str(b, "新版：");
       cat_str(e, fw_new.version);
       M.info_big[1] = keep(b);
-      M.info_title = "INSTALL FIRMWARE?";
+      M.info_title = "安装此固件？";
       M.info = fw_name[fw_pick];
-      M.info2 = "Settings and calibration are kept. It takes about 15 seconds, then the "
-                "tinySA restarts. Do not switch it off meanwhile.";
+      M.info2 = "保留设置和校准，约需15秒，随后自动重启。"
+                "更新期间请勿关机。";
       memset(M.keys, 0, sizeof M.keys);
-      M.keys[0] = "INSTALL"; M.keys[1] = "CANCEL"; M.main_key = 1;
-      M.title = "INSTALL FIRMWARE";
+      M.keys[0] = "安装"; M.keys[1] = "取消"; M.main_key = 1;
+      M.title = "安装固件";
       return;
     }
-    M.title = "INSTALL FIRMWARE: FILE";
-    M.keys[2] = "CHOOSE";
+    M.title = "安装固件：选择文件";
+    M.keys[2] = "选择";
     for (int i = 0; i < fw_count; i++) M.items[i] = (ez_item_t){fw_name[i], NULL, 0, 0};
     return;
   }
-  M.keys[2] = "OPEN";
+  M.keys[2] = "打开";
   if (list_kind == LIST_GROUPS) {
-    M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: GROUP" : "BAND SCAN: GROUP";
+    M.title = list_owner == EZ_SCR_TX ? "发射检测：类别" : "频段扫描：类别";
     for (int i = 0; i < GROUP_TOP; i++) {
       char *e = cat_str(b, band_name(group_band(i, 0)));
-      e = cat_str(e, " to ");
-      cat_str(e, i == GRP_DEV ? "ISM, cellular" : band_name(group_band(i, group_count(i) - 1)));
+      e = cat_str(e, " 至 ");
+      cat_str(e, i == GRP_DEV ? "ISM、移动通信" : band_name(group_band(i, group_count(i) - 1)));
       M.items[i] = (ez_item_t){group_name[i], keep(b), 0, 0};
     }
     if (band_ok(BAND_CUSTOM)) fmt_range(b, BAND_CUSTOM);
-    else cat_str(b, "your own start and stop");
-    M.items[GROUP_TOP] = (ez_item_t){"Custom range", keep(b), 0, 0};
+    else cat_str(b, "自行设置起止频率");
+    M.items[GROUP_TOP] = (ez_item_t){"自定义范围", keep(b), 0, 0};
     return;
   }
   if (list_kind == LIST_CUSTOM) {                 // Custom range: start, stop, use it
-    M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: CUSTOM" : "BAND SCAN: CUSTOM";
-    M.keys[2] = "CHOOSE";
+    M.title = list_owner == EZ_SCR_TX ? "发射检测：自定义" : "频段扫描：自定义";
+    M.keys[2] = "选择";
     for (int i = 0; i < 2; i++) {
       uint32_t k = i ? cust_hi : cust_lo;
       if (k) { e = fmt_khz_mhz(b, k); cat_str(e, " MHz"); }
       else cat_str(b, "-");
-      M.items[i] = (ez_item_t){i ? "Stop" : "Start", keep(b), 0, 0};
+      M.items[i] = (ez_item_t){i ? "终止频率" : "起始频率", keep(b), 0, 0};
     }
     bool ok = band_ok(BAND_CUSTOM);
     if (ok) fmt_range(b, BAND_CUSTOM);
-    M.items[2] = (ez_item_t){"Use this range", ok ? keep(b) : "set start and stop first", 0,
+    M.items[2] = (ez_item_t){"使用此范围", ok ? keep(b) : "请先设置起止频率", 0,
                              ok && (freq_t)cust_hi * 1000 > maxFreq};
     return;
   }
-  M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: BAND" : "BAND SCAN: BAND";
+  M.title = list_owner == EZ_SCR_TX ? "发射检测：频段" : "频段扫描：频段";
   int n = group_count(list_group);
   for (int i = 0; i < n && i < EZ_LIST_MAX; i++) {
     int k = group_band(list_group, i);
@@ -2453,11 +2451,11 @@ EZ_GUARD static void model_list(void)
   for (int i = n; list_group == GRP_DEV && i < EZ_LIST_MAX; i++) {   // the lists inside
     int g = dev_sub_at(i);
     if (g < 0) break;
-    plot_printf(b, sizeof b, "%d bands  >", group_count(g));
+    plot_printf(b, sizeof b, "%d 个频段 >", group_count(g));
     M.items[i] = (ez_item_t){group_name[g], keep(b), 0, 0};
   }
-  if (list_group == GRP_CELL) M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: CELLULAR" : "BAND SCAN: CELLULAR";
-  if (list_group == GRP_ISM) M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: ISM" : "BAND SCAN: ISM";
+  if (list_group == GRP_CELL) M.title = list_owner == EZ_SCR_TX ? "发射检测：移动通信" : "频段扫描：移动通信";
+  if (list_group == GRP_ISM) M.title = list_owner == EZ_SCR_TX ? "发射检测：ISM" : "频段扫描：ISM";
 }
 
 static void list_open(uint8_t kind, uint8_t sel)
@@ -2481,14 +2479,14 @@ static void st_back(void)
 //------------------------------------------------------------------------------
 enum { MENU_SIGNAL, MENU_SCAN, MENU_TX, MENU_GEN, MENU_FILTER, MENU_SETTINGS, MENU_COUNT };
 static const char *const menu_label[MENU_COUNT] = {
-  "Signal Check", "Band Scan", "Transmitter Check", "Signal Generator", "Filter Test", "Settings" };
+  "信号检测", "频段扫描", "发射检测", "信号发生器", "滤波器测试", "设置" };
 static const char *const menu_note[MENU_COUNT] = {
-  "How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.",
-  "Which signals are in a band? The strongest ones, in a list. Pick one to check it.",
-  "A transmitter's power and its harmonics 2H to 6H, through an attenuator. Clean or not, against a limit.",
-  "A test signal from the CAL port: frequency, level, AM or FM. It always starts switched off.",
-  "The response of a filter, with a noise source: reference first, then the filter in between.",
-  "Theme, Ultra mode, self test, touch calibration, firmware update.",
+  "选择频率，查看信号强度和频偏。",
+  "列出频段内的强信号，选中后查看详情。",
+  "经衰减器测量发射功率及2至6次谐波，与限值比较。",
+  "从 CAL 端输出测试信号，可调频率、电平与调制。默认关闭。",
+  "用噪声源测量滤波器响应，先测参考，再接入滤波器。",
+  "主题、Ultra 模式、自检、触摸校准和固件更新。",
 };
 static uint8_t soon_title;
 
@@ -2500,6 +2498,7 @@ static void flip_display(void)
 {
   config.flip = !config.flip;
   ili9341_flip(config.flip);                      // touch and jog follow config.flip
+  dt_gfx_invalidate();
   config_save();                                  // the whole screen is drawn again next
 }
 
@@ -2507,13 +2506,13 @@ EZ_GUARD static void model_menu(void)
 {
   char b[EZ_LINE];
   M.screen = EZ_SCR_MENU;
-  M.title = "MAIN MENU";
+  M.title = "主菜单";
   if (flip_ask) {
-    M.info_title = "TURN THE DISPLAY?";
-    M.info_big[0] = "The screen turns upside down.";
-    M.info2 = "The touch and the jog turn with it. To turn it back, press DISPLAY again. "
-              "The setting is kept over power off.";
-    M.keys[0] = "TURN"; M.keys[1] = "CANCEL"; M.main_key = 1;
+    M.info_title = "旋转屏幕？";
+    M.info_big[0] = "屏幕将旋转180度。";
+    M.info2 = "触摸与滚轮随之旋转，再按旋转屏幕即可恢复。"
+              "关机后保留此设置。";
+    M.keys[0] = "旋转"; M.keys[1] = "取消"; M.main_key = 1;
     return;
   }
   for (int i = 0; i < MENU_COUNT; i++) {
@@ -2524,7 +2523,7 @@ EZ_GUARD static void model_menu(void)
   M.items[MENU_SIGNAL].value = keep(b);
   M.items[MENU_SCAN].value = band_name(bs_band);
   M.items[MENU_TX].value = band_name(tx_band);
-  M.items[MENU_GEN].value = gen_on ? "ON" : "off";
+  M.items[MENU_GEN].value = gen_on ? "开启" : "关闭";
   {
     char *e = ez_fmt_freq(b, (freq_t)filt_start * 1000, 0);
     e = cat_str(e, " - ");
@@ -2534,14 +2533,14 @@ EZ_GUARD static void model_menu(void)
   M.n_items = MENU_COUNT;
   M.sel = menu_sel;
   M.note = menu_note[menu_sel];
-  M.keys[0] = "UP"; M.keys[1] = "DOWN"; M.keys[2] = "OPEN"; M.keys[3] = EZ_KEY_FLIP; M.main_key = 2;
+  M.keys[0] = "上移"; M.keys[1] = "下移"; M.keys[2] = "打开"; M.keys[3] = EZ_KEY_FLIP; M.main_key = 2;
 }
 
 static void model_soon(void)
 {
   M.screen = EZ_SCR_SOON;
   M.title = menu_label[soon_title];
-  M.keys[0] = "MENU"; M.main_key = 0;
+  M.keys[0] = "菜单"; M.main_key = 0;
 }
 
 //------------------------------------------------------------------------------
@@ -2620,8 +2619,8 @@ static void list_choose(int i)
     break;
   }
   case LIST_CUSTOM:
-    if (i < 2) { kp_open_for(3 + i, i ? "STOP" : "START"); break; }
-    if (!band_ok(BAND_CUSTOM)) { note("Set start and stop first"); break; }
+    if (i < 2) { kp_open_for(3 + i, i ? "停止" : "开始"); break; }
+    if (!band_ok(BAND_CUSTOM)) { note("请先设置起止频率"); break; }
     if (list_owner == EZ_SCR_TX) tx_band = BAND_CUSTOM;
     else bs_band = BAND_CUSTOM;
     go(list_owner);
@@ -2794,8 +2793,8 @@ static void on_key(int k)
     else if (k == 3) go(EZ_SCR_MENU);
     break;
   case EZ_SCR_FILTER:
-    if (k == 0) kp_open_for(1, "START FREQUENCY");
-    else if (k == 1) kp_open_for(2, "STOP FREQUENCY");
+    if (k == 0) kp_open_for(1, "起始频率");
+    else if (k == 1) kp_open_for(2, "终止频率");
     else if (k == 2) filt_normalize();
     else if (filt_state == FILT_DONE && k == 3) filt_restart();
     else go(EZ_SCR_MENU);                         // MENU: the last key in both layouts
@@ -2853,15 +2852,15 @@ static FRESULT sd_create(char *name, int size, const char *ext)
 static void sd_result(FRESULT res, const char *name)
 {
   if (res == FR_OK) {
-    plot_printf(ez_note_buf, sizeof ez_note_buf, "Saved %s", name);
+    plot_printf(ez_note_buf, sizeof ez_note_buf, "已保存 %s", name);
     note(ez_note_buf);
-  } else note(res == FR_NOT_READY || res == FR_DISK_ERR ? "SD card error" : "Could not write the file");
+  } else note(res == FR_NOT_READY || res == FR_DISK_ERR ? "SD 卡错误" : "文件写入失败");
 }
 
 static bool sd_check(void)
 {
   if (SD_Inserted()) return true;
-  note("No SD card inserted");
+  note("未插入 SD 卡");
   return false;
 }
 
@@ -3019,12 +3018,17 @@ static void flush(int y, int h, const uint16_t *buf)
   (void)buf;                                      // it is spi_buffer
   ili9341_bulk(0, y, DT_DW, h);
 }
+static void flush_rect(int x,int y,int w,int h,const uint16_t *buf)
+{
+  (void)buf;
+  ili9341_bulk(x,y,w,h);
+}
 
 //------------------------------------------------------------------------------
 // The greeting at power on, typed out like on an old terminal. A touch or the jog
 // skips it; Settings switches it off.
 //------------------------------------------------------------------------------
-static const char *const greet_line[2] = {"GREETINGS PROFESSOR FALKEN.", "SHALL WE PLAY A GAME?"};
+static const char *const greet_line[2] = {"欢迎使用 EasySA 中文版", "开始探索无线电世界"};
 
 static bool greet_skip(void)
 {
@@ -3057,6 +3061,7 @@ static void greeting(void)
   chThdSleepMilliseconds(300);
   for (int l = 0; l < 2; l++) {
     for (int n = 0; n <= len[l]; n++) {
+      if (((uint8_t)greet_line[l][n] & 0xC0) == 0x80) continue;
       greet_draw(l ? len[0] : n, l ? n : 0, l, greet_line[l][n ? n - 1 : 0] == ' ' ? 20 : 35);
       if (greet_skip()) return;
     }
@@ -3169,7 +3174,7 @@ EZ_GUARD static void ez_redraw(void)
     shell_printf("EasySA: screen %d too big for the display list\r\n", ez_screen);
   if (M.wf) wf_draw();
   else {
-    dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+    dt_gfx_render_cached(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush_rect);
     wf_blank = true;
   }
 }
@@ -3211,6 +3216,15 @@ void ez_remote_jog(int j)
 
 void ui_process(void)
 {
+#ifdef DT_USE_SD_FONTS
+  static bool font_missing;
+  if(!font_io_begin()) {
+    if(!font_missing) { go(EZ_SCR_MENU);ez_redraw();font_missing=true; }
+    chThdSleepMilliseconds(10);
+    return;
+  }
+  if(font_missing) { font_missing=false;go(EZ_SCR_MENU); }
+#endif
   static bool greeted;
   if (!greeted) {
     greeted = true;

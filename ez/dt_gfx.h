@@ -65,6 +65,7 @@ void dt_bits(int x, int y, const uint8_t *bits, int n, int stride, int scale, dt
 // Text: y is the top of the font's line box; x is the anchor for the alignment
 void dt_text(int x, int y, const dt_font_t *f, dt_color_t c, int align, const char *s);
 int  dt_text_width(const dt_font_t *f, const char *s);
+uint32_t dt_utf8_next(const char **s);
 // Copy a string into the frame's text pool (for strings built on the stack)
 const char *dt_strdup(const char *s);
 
@@ -73,6 +74,12 @@ const char *dt_strdup(const char *s);
 // pixels are byte-swapped RGB565, ready for the LCD.
 typedef void (*dt_flush_t)(int y, int h, const uint16_t *buf);
 void dt_gfx_render(int y0, int y1, uint16_t *buf, int buf_pixels, dt_flush_t flush);
+// Incremental renderer: compose and transfer only changed 160 x 8 pixel tiles.
+// Invalidate after any writer other than these rendering functions changes the LCD.
+typedef void (*dt_flush_rect_t)(int x, int y, int w, int h, const uint16_t *buf);
+void dt_gfx_render_cached(int y0, int y1, uint16_t *buf, int buf_pixels, dt_flush_rect_t flush);
+void dt_gfx_invalidate(void);
+void dt_gfx_cache_stats(uint32_t stats[3]); // rendered tiles, skipped tiles, pixels
 
 // Frame statistics (for tests)
 int dt_gfx_prim_count(void);

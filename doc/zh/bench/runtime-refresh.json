@@ -1,0 +1,22 @@
+{
+  "version": "version\r\nEasySA4_0.30_ZH4\r\nHW Version:V0.4.6 \r\nch> ",
+  "initial": "fontinfo\r\nfont status=1 crc=793B7E8C hits=2712 misses=69 reads=69 bytes=6698 draw_ms=244 max_ms=244 size=132045 suspended=0\r\nrender io_ms=32 tiles=120 skipped=0 pixels=153600\r\nch> ",
+  "bench": [
+    {
+      "command": "jog up",
+      "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=2780 misses=94 reads=94 bytes=8910 draw_ms=92 max_ms=244 size=132045 suspended=0\r\nrender io_ms=18 tiles=34 skipped=86 pixels=43520\r\nch> "
+    },
+    {
+      "command": "jog down",
+      "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=2858 misses=99 reads=99 bytes=9353 draw_ms=74 max_ms=244 size=132045 suspended=0\r\nrender io_ms=4 tiles=34 skipped=86 pixels=43520\r\nch> "
+    },
+    {
+      "command": "jog up",
+      "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=2939 misses=111 reads=111 bytes=10435 draw_ms=82 max_ms=244 size=132045 suspended=0\r\nrender io_ms=10 tiles=34 skipped=86 pixels=43520\r\nch> "
+    },
+    {
+      "command": "jog down",
+      "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=3017 misses=116 reads=116 bytes=10878 draw_ms=74 max_ms=244 size=132045 suspended=0\r\nrender io_ms=3 tiles=34 skipped=86 pixels=43520\r\nch> "
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+[
+  {
+    "id": "00-greeting",
+    "title": "开机问候",
+    "group": "主菜单",
+    "path": "png/00-greeting.png",
+    "sha256": "e72d0f070727d67d3b2ec86c6f8c0bd3ba2025fe96d7c001c0b713feea0e191c"
+  },
+  {
+    "id": "01-main-menu",
+    "title": "主菜单",
+    "group": "主菜单",
+    "path": "png/01-main-menu.png",
+    "sha256": "7aa56baa14ff96c006a9458e5c280414e664d87536f9750981911adb1e317687"
+  },
+  {
+    "id": "01b-main-menu-transmitter",
+    "title": "主菜单—发射检测说明",
+    "group": "主菜单",
+    "path": "png/01b-main-menu-transmitter.png",
+    "sha256": "f4ac0bdfb2a75c1713cb91b4ce896eb9583305663c4f3097e16158d32e9a8f91"
+  },
+  {
+    "id": "01c-turn-display",
+    "title": "旋转屏幕确认",
+    "group": "主菜单",
+    "path": "png/01c-turn-display.png",
+    "sha256": "b5c96f6ecdad6af5d96081f2f0f58b2994735988afcb01aad69538f7a270e7c7"
+  },
+  {
+    "id": "02-signal-check",
+    "title": "信号检测",
+    "group": "信号检测",
+    "path": "png/02-signal-check.png",
+    "sha256": "7f70ec13c939e5916f06908c378c1dbc08966b24cd57e84cc0fb2cdf0d60047e"
+  },
+  {
+    "id": "02b-signal-weak",
+    "title": "弱信号",
+    "group": "信号检测",
+    "path": "png/02b-signal-weak.png",
+    "sha256": "673836117f196762c5a56bf0abc1b5b163def9cccfc835fcccee776c5fc99951"
+  },
+  {
+    "id": "02c-signal-none",
+    "title": "无信号",
+    "group": "信号检测",
+    "path": "png/02c-signal-none.png",
+    "sha256": "d7f1f5471008110e1e05d8c130a075a8cb9712540ec1fd01fce3b5e60f15f54c"
+  },
+  {
+    "id": "03-keypad",
+    "title": "频率输入键盘",
+    "group": "输入",
+    "path": "png/03-keypad.png",
+    "sha256": "2345302485a7a09d04d9c86e54b68fa33c38d49de51f38196042ea6aaa21a900"
+  },
+  {
+    "id": "04-band-scan",
+    "title": "频段扫描",
+    "group": "频段扫描",
+    "path": "png/04-band-scan.png",
+    "sha256": "737e5872d57cad0b28e646f2e4c27f56f9c3179539df87f84a00c67fe1eaa9ad"
+  },
+  {
+    "id": "04b-band-scan-power-info",
+    "title": "功率单位说明",
+    "group": "频段扫描",
+    "path": "png/04b-band-scan-power-info.png",
+    "sha256": "55264146c24e1e474cd6b0bbc7f7b21179e4c0bb36894382118230c233012597"
+  },
+  {
+    "id": "04c-waterfall",
+    "title": "瀑布图",
+    "group": "频段扫描",
+    "path": "png/04c-waterfall.png",
+    "sha256": "2521552dcbd7f4132e4b768bb38e60c853409535f3d21659d69e884b70500b7e"
+  },
+  {
+    "id": "05-band-groups",
+    "title": "频段类别",
+    "group": "频段扫描",
+    "path": "png/05-band-groups.png",
+    "sha256": "e5cf188292d51db4212d18dc3fc6fa504fe28f089f40393c149405822b3baff9"
+  },
+  {
+    "id": "06-band-list",
+    "title": "频段列表",
+    "group": "频段扫描",
+    "path": "png/06-band-list.png",
+    "sha256": "39e16088c21484f6e9dfd1a4b2782e47afbdb194005f9c55739cbabc5bb8aa65"
+  },
+  {
+    "id": "06b-band-list-region2",
+    "title": "IARU 第二区频段",
+    "group": "频段扫描",
+    "path": "png/06b-band-list-region2.png",
+    "sha256": "3fdff9b9eda83b4b5b461c8d1d2202538b1aabf1ae959aa5596c7b9c0a5aa960"
+  },
+  {
+    "id": "06c-devices-region2",
+    "title": "第二区广播与设备",
+    "group": "频段扫描",
+    "path": "png/06c-devices-region2.png",
+    "sha256": "6244b82529a39289724532f4ac6e90af7f32ef652ca3d0847db402469b5da57f"
+  },
+  {
+    "id": "06d-devices-region1",
+    "title": "第一区广播与设备",
+    "group": "频段扫描",
+    "path": "png/06d-devices-region1.png",
+    "sha256": "27d8c69e11cd75ac8a29f89476f4586f489c563665ecfe9ee2f1170ce8b16584"
+  },
+  {
+    "id": "06e-cellular",
+    "title": "移动通信频段",
+    "group": "频段扫描",
+    "path": "png/06e-cellular.png",
+    "sha256": "92d9a5df71e0c2a8a7760a7a552ea6cb4de959c53a313325922bf6a59c309b5d"
+  },
+  {
+    "id": "06f-custom-range",
+    "title": "自定义频率范围",
+    "group": "频段扫描",
+    "path": "png/06f-custom-range.png",
+    "sha256": "5cdd400d3a221972d941b5c9dca68f6a2a9c81a54ce3d81fa85080d9992c17c2"
+  },
+  {
+    "id": "07-transmitter-check",
+    "title": "发射检测",
+    "group": "发射检测",
+    "path": "png/07-transmitter-check.png",
+    "sha256": "6f705b62a6b47354d61057072e392212f6077421d349ca496e517301e1ffbd85"
+  },
+  {
+    "id": "07b-transmitter-check-held",
+    "title": "发射停止后的保持状态",
+    "group": "发射检测",
+    "path": "png/07b-transmitter-check-held.png",
+    "sha256": "119eaa84f60cbb45fcbe360cd6963779adbf5b2ab98937d51b9fb02dc4ae6b81"
+  },
+  {
+    "id": "07c-harmonics",
+    "title": "谐波详情",
+    "group": "发射检测",
+    "path": "png/07c-harmonics.png",
+    "sha256": "f33270e0f2047915a405fcf993b5255657ece20a5e6cba2389ab485244ea5d9d"
+  },
+  {
+    "id": "07d-att-test-running",
+    "title": "衰减测试进行中",
+    "group": "发射检测",
+    "path": "png/07d-att-test-running.png",
+    "sha256": "2817cd634db794af2fa8f22aed09de7faea44625b3e93bafc76e2ce71733c3f9"
+  },
+  {
+    "id": "07e-att-test-ok",
+    "title": "衰减测试通过",
+    "group": "发射检测",
+    "path": "png/07e-att-test-ok.png",
+    "sha256": "8f483020c72ee7bfd3bb1a6d5f918b2eb5aa6f033ca6526fabed29ebd873d104"
+  },
+  {
+    "id": "07f-att-test-fail",
+    "title": "仪器自身谐波提示",
+    "group": "发射检测",
+    "path": "png/07f-att-test-fail.png",
+    "sha256": "fdae804daf032a7ef67ff0c4d9fea348e8388232ab2082b2d5966bcf18d01543"
+  },
+  {
+    "id": "08-transmitter-check-too-strong",
+    "title": "输入过强提示",
+    "group": "发射检测",
+    "path": "png/08-transmitter-check-too-strong.png",
+    "sha256": "406db88cdb001e05af2b708984acd593c6768b7232ac29a5fb2a5a43f951bca0"
+  },
+  {
+    "id": "09-signal-generator",
+    "title": "信号发生器—输出开启",
+    "group": "信号发生器",
+    "path": "png/09-signal-generator.png",
+    "sha256": "1feecc8b6ac7b61fa85e78adb8bf34380ae0a30258cfc73b5e34c7825ca34c76"
+  },
+  {
+    "id": "09b-signal-generator-off",
+    "title": "信号发生器—输出关闭",
+    "group": "信号发生器",
+    "path": "png/09b-signal-generator-off.png",
+    "sha256": "61705807ae0a895e2e7f1accf762d39e645bfe6fce3803767159b75e958c080d"
+  },
+  {
+    "id": "10-filter-reference",
+    "title": "参考信号测量",
+    "group": "滤波器测试",
+    "path": "png/10-filter-reference.png",
+    "sha256": "d9d6814dba168ad3bfd3e16b1158b945d7a0193e9ae1b8ee7eee57bf6e3830b0"
+  },
+  {
+    "id": "11-filter-test",
+    "title": "带通滤波器",
+    "group": "滤波器测试",
+    "path": "png/11-filter-test.png",
+    "sha256": "6875853ed0e83d48f463d428cc55ecbbeb20d294eed49b3efb707e5f38268194"
+  },
+  {
+    "id": "11b-filter-lowpass",
+    "title": "低通滤波器",
+    "group": "滤波器测试",
+    "path": "png/11b-filter-lowpass.png",
+    "sha256": "8b9425928b2ea5c3f455245beba51e3c1e9253cfa87dd44805a2ac52ba8e56bb"
+  },
+  {
+    "id": "11c-filter-highpass",
+    "title": "高通滤波器",
+    "group": "滤波器测试",
+    "path": "png/11c-filter-highpass.png",
+    "sha256": "865847f704914df6b98526d7e550f5dd89bb3cbd2eff5b1e83e5d28cc658c37e"
+  },
+  {
+    "id": "11d-filter-flat",
+    "title": "平坦响应",
+    "group": "滤波器测试",
+    "path": "png/11d-filter-flat.png",
+    "sha256": "097c841df8ac2149ecd0c7eb4ae63c39a6bb449af87cbe4d7eba9c164b2e1a1e"
+  },
+  {
+    "id": "12-settings",
+    "title": "设置—全部11项",
+    "group": "设置",
+    "path": "png/12-settings.png",
+    "sha256": "440e6270dfc02671d7e7719ec3bb467595df1767b09ddbec1af79584491df388"
+  },
+  {
+    "id": "12b-date",
+    "title": "日期输入",
+    "group": "输入",
+    "path": "png/12b-date.png",
+    "sha256": "d05219932ebf848d9a86e3d60acf318492f70588a0cde2aa475bd796eeed36df"
+  },
+  {
+    "id": "12c-usb-disk",
+    "title": "SD 卡连接电脑",
+    "group": "设置",
+    "path": "png/12c-usb-disk.png",
+    "sha256": "0f00b09f41a9c661afbfa7ece591c8ee3ce997da1ab73c2753a9388b5eb06453"
+  },
+  {
+    "id": "12d-firmware-files",
+    "title": "固件文件列表",
+    "group": "设置",
+    "path": "png/12d-firmware-files.png",
+    "sha256": "215f8c24f2e5decd5adbb09578332af60f83332135c40f7ecb4d106491735917"
+  },
+  {
+    "id": "12e-firmware-ask",
+    "title": "安装固件确认",
+    "group": "设置",
+    "path": "png/12e-firmware-ask.png",
+    "sha256": "f166c9683cfb21c476267153d00078d43b4fec442d3cedbaa23681e57b5f94c0"
+  },
+  {
+    "id": "12f-time",
+    "title": "时间输入",
+    "group": "输入",
+    "path": "png/12f-time.png",
+    "sha256": "1639d6bc924f315d1123606d00fa67d0e36adb27dae5b2b9c9d303d0948a733e"
+  },
+  {
+    "id": "12g-touch-calibration",
+    "title": "触摸校准—左上角",
+    "group": "设置",
+    "path": "png/12g-touch-calibration.png",
+    "sha256": "27592d17ef26c6bc1ba8c1ec97363e8bb2f59918078d8cedbfbe36752d272556"
+  },
+  {
+    "id": "12h-touch-calibration-center",
+    "title": "触摸校准—中央",
+    "group": "设置",
+    "path": "png/12h-touch-calibration-center.png",
+    "sha256": "7f90d7f9afc3a6503dc17ac6275bda389ed8abff115e136ac03a8274bb56e6a3"
+  },
+  {
+    "id": "12i-firmware-progress",
+    "title": "固件更新进度",
+    "group": "设置",
+    "path": "png/12i-firmware-progress.png",
+    "sha256": "26c5785eac30cc91767cb3f09c4c84bb68954eafa52817882080781624bf22d5"
+  },
+  {
+    "id": "13-self-test-start",
+    "title": "自检接线说明",
+    "group": "自检与连接",
+    "path": "png/13-self-test-start.png",
+    "sha256": "cd9294fa3a70350d2e3f2825ba50eb06f9101cc7f9c84c6560bc2e8cadd236dc"
+  },
+  {
+    "id": "14-self-test-running",
+    "title": "自检进行中",
+    "group": "自检与连接",
+    "path": "png/14-self-test-running.png",
+    "sha256": "96aa2dec4d6d31c8b663cf42244290ac5f6007269f4e4ab6054cd3d60b1998a9"
+  },
+  {
+    "id": "15-self-test-no-cable",
+    "title": "自检—检查连接线",
+    "group": "自检与连接",
+    "path": "png/15-self-test-no-cable.png",
+    "sha256": "c64615bcd0d2d04edffca764fe51e4dce3a2909c90512617afae7391654ed61c"
+  },
+  {
+    "id": "16-self-test-done",
+    "title": "自检全部通过",
+    "group": "自检与连接",
+    "path": "png/16-self-test-done.png",
+    "sha256": "9afeec826d39f8078c15e0185d41a8cead9d3c2c8966fef733ac9b6c8a1c3d72"
+  },
+  {
+    "id": "16b-remote",
+    "title": "电脑远程控制提示",
+    "group": "自检与连接",
+    "path": "png/16b-remote.png",
+    "sha256": "d1e2859bbc15cb55cf66fc3771a4170fd4fd473a84f16d16705ee2752124e85d"
+  },
+  {
+    "id": "17-small-type-specimen",
+    "title": "最小号数字、英文、单位和标点",
+    "group": "字体检视",
+    "path": "png/17-small-type-specimen.png",
+    "sha256": "3497758c38a817b6cd80348245f1ab1ec93bc449c3bfd00a38276212c17fa74c"
+  }
+]

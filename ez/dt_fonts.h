@@ -5,7 +5,12 @@
 #include <stdint.h>
 
 typedef struct { uint16_t off; uint8_t w, h; int8_t xo, yo; uint8_t adv; } dt_glyph_t;
-typedef struct { const dt_glyph_t *g; const uint8_t *bits; uint8_t first, last, height, ascent, rle; } dt_font_t;
+// rle 0 = 4-bit pixels, 1 = 4-bit run length, 2 = packed 1-bit pixels.
+typedef struct { const dt_glyph_t *g; const uint8_t *bits; uint8_t first, last, height, ascent, rle; const uint16_t *codes; uint16_t count; const uint16_t *spans; uint32_t disk; uint16_t resident; } dt_font_t;
+extern const dt_font_t dt_font_fallback;
+extern const dt_font_t dt_font_bar;   // native 14px, line 20, 16-level coverage
+extern const dt_font_t dt_font_key;   // native 16px, line 22, 16-level coverage
+extern const dt_font_t dt_font_micro; // native 13px, line 17, 16-level coverage
 
 extern const dt_font_t dt_font_huge;   // 700 70px, line 88
 extern const dt_font_t dt_font_title;   // 700 28px, line 36

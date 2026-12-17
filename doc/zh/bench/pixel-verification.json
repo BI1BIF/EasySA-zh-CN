@@ -1,0 +1,7 @@
+{
+  "approved_pages": 47,
+  "different_pixels": 0,
+  "unchanged_frame_skips_all_120_tiles": true,
+  "dynamic_frames_compared_in_rgb565": 240,
+  "address_and_undefined_behavior_checks": "passed"
+}

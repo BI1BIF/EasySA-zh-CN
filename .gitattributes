@@ -1,0 +1,4 @@
+*.sh text eol=lf
+*.py text eol=lf
+# Translation fragments intentionally preserve trailing spaces for concatenation.
+tools/zh_strings.tsv whitespace=-blank-at-eol

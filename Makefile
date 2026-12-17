@@ -196,6 +196,7 @@ CSRC = $(STARTUPSRC) \
 ifeq ($(EASY),1)
 # EasySA: its own screens in place of ui.c (ez/README.md)
 CSRC += ez/ez_ui.c ez/ez_screens.c ez/ez_touchcal.c ez/dt_gfx.c ez/dt_fonts.c
+CSRC += ez/font_io.c
 else
 CSRC += ui.c
 endif
@@ -311,7 +312,8 @@ UDEFS+= -DVNA_USE_LSE
 UDEFS+= -DUSB_DP_R_VDD
 ifeq ($(EASY),1)
 UDEFS+= -D__EASY__ -DDT_LANDSCAPE -DDT_MAX_PRIMS=135 -DDT_MAX_POINTS=560
-USE_OPT += -fstack-protector-explicit
+UDEFS+= -DDT_USE_SD_FONTS
+USE_COPT += -fstack-protector-explicit
 endif
 #-DCH_DBG_STATISTICS 
 else
@@ -339,6 +341,13 @@ ULIBS = -lm
 
 RULESPATH = $(CHIBIOS)/os/common/startup/ARMCMx/compilers/GCC
 include $(RULESPATH)/rules.mk
+ifeq ($(EASY),1)
+ifeq ($(TARGET),F303)
+# Optimize only the interface translation units together. RF objects keep their flags.
+$(BUILDDIR)/obj/ez_ui.o $(BUILDDIR)/obj/ez_screens.o $(BUILDDIR)/obj/dt_gfx.o $(BUILDDIR)/obj/dt_fonts.o: CFLAGS += -flto
+LDFLAGS += -flto
+endif
+endif
 #include $(CHIBIOS)/memory.mk
 
 $(OBJS): $(VERSION_FILE)

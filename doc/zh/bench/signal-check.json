@@ -1,0 +1,9 @@
+{
+  "samples": [
+    "fontinfo\r\nfont status=1 crc=793B7E8C hits=3088 misses=145 reads=145 bytes=13855 draw_ms=217 max_ms=244 size=132045 suspended=0\r\nrender io_ms=22 tiles=120 skipped=0 pixels=153600\r\nch> ",
+    "fontinfo\r\nfont status=1 crc=793B7E8C hits=3153 misses=163 reads=163 bytes=16181 draw_ms=198 max_ms=244 size=132045 suspended=0\r\nrender io_ms=14 tiles=88 skipped=32 pixels=112640\r\nch> ",
+    "fontinfo\r\nfont status=1 crc=793B7E8C hits=3218 misses=167 reads=167 bytes=16839 draw_ms=164 max_ms=244 size=132045 suspended=0\r\nrender io_ms=3 tiles=77 skipped=43 pixels=98560\r\nch> ",
+    "fontinfo\r\nfont status=1 crc=793B7E8C hits=3282 misses=174 reads=174 bytes=18244 draw_ms=166 max_ms=244 size=132045 suspended=0\r\nrender io_ms=6 tiles=78 skipped=42 pixels=99840\r\nch> ",
+    "fontinfo\r\nfont status=1 crc=793B7E8C hits=3347 misses=178 reads=178 bytes=19215 draw_ms=163 max_ms=244 size=132045 suspended=0\r\nrender io_ms=4 tiles=77 skipped=43 pixels=98560\r\nch> "
+  ]
+}

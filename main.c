@@ -1077,6 +1077,20 @@ VNA_SHELL_FUNCTION(cmd_jog)
   if (i < 0) { usage_printf("jog %s\r\n", cmd); return; }
   ez_remote_jog(i == 0 ? 1 : i == 1 ? -1 : 2);
 }
+#ifdef DT_USE_SD_FONTS
+VNA_SHELL_FUNCTION(cmd_fontinfo) {
+  (void)argc;(void)argv;
+  extern void font_io_stats(uint32_t stats[10]);
+  extern uint32_t font_io_last_read_ms(void);
+  extern void dt_gfx_cache_stats(uint32_t stats[3]);
+  uint32_t s[10];font_io_stats(s);
+  shell_printf("font status=%d crc=%08x hits=%u misses=%u reads=%u bytes=%u draw_ms=%u max_ms=%u size=%u suspended=%u\r\n",
+    (int)s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[7],s[8],s[9]);
+  uint32_t tiles[3];dt_gfx_cache_stats(tiles);
+  shell_printf("render io_ms=%u tiles=%u skipped=%u pixels=%u\r\n",
+    font_io_last_read_ms(),tiles[0],tiles[1],tiles[2]);
+}
+#endif
 #endif
 
 #endif
@@ -2882,6 +2896,9 @@ static const VNAShellCommand commands[] =
     {"release"     , cmd_release     , CMD_DISK_OK},
 #if defined(__EASY__) && !defined(__EASY_LITE__)
     {"jog"         , cmd_jog         , CMD_DISK_OK},
+#ifdef DT_USE_SD_FONTS
+    {"fontinfo"    , cmd_fontinfo    , CMD_DISK_OK},
+#endif
 #endif
 #endif
 #ifdef __UI_OFF__
@@ -3757,7 +3774,9 @@ int main(void)
 //  if (setting.mode != -1) {
 //    menu_mode_cb(setting.mode,0);
 //  }
+#ifndef __EASY__
   redraw_frame();
+#endif
 #ifdef TINYSA3
   set_mode(M_HIGH);
   set_sweep_frequency(ST_STOP, (freq_t) 30000000);

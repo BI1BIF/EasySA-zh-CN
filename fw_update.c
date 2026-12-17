@@ -772,6 +772,12 @@ static void fwu_legend(int y, uint16_t color, const char *text) {
 
 // Update screen: versions, warning, progress bar frame and color legend
 void fwu_draw_screen(const fw_header_t *hdr) {
+#ifdef __EASY__
+  extern void ez_zh_update_screen(const char *current, const char *next);
+  ez_zh_update_screen(fw_header.version, hdr->version);
+  ili9341_bulk_finish();
+  return;
+#endif
   int x = 10, y = 10;
   ili9341_set_foreground(LCD_FG_COLOR);
   ili9341_set_background(LCD_BG_COLOR);

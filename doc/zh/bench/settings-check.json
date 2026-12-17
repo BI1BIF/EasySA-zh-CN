@@ -1,0 +1,21 @@
+{
+  "initial": "fontinfo\r\nfont status=1 crc=793B7E8C hits=7795 misses=466 reads=466 bytes=68146 draw_ms=238 max_ms=244 size=132045 suspended=0\r\nrender io_ms=43 tiles=105 skipped=15 pixels=134400\r\nch> ",
+  "bench": [
+    {
+      "command": "jog up",
+      "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=7823 misses=490 reads=490 bytes=70783 draw_ms=64 max_ms=244 size=132045 suspended=0\r\nrender io_ms=16 tiles=21 skipped=99 pixels=26880\r\nch> "
+    },
+    {
+      "command": "jog down",
+      "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=7871 misses=494 reads=494 bytes=71168 draw_ms=48 max_ms=244 size=132045 suspended=0\r\nrender io_ms=3 tiles=21 skipped=99 pixels=26880\r\nch> "
+    },
+    {
+      "command": "jog up",
+      "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=7923 misses=494 reads=494 bytes=71168 draw_ms=45 max_ms=244 size=132045 suspended=0\r\nrender io_ms=0 tiles=21 skipped=99 pixels=26880\r\nch> "
+    },
+    {
+      "command": "jog down",
+      "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=7975 misses=494 reads=494 bytes=71168 draw_ms=45 max_ms=244 size=132045 suspended=0\r\nrender io_ms=0 tiles=21 skipped=99 pixels=26880\r\nch> "
+    }
+  ]
+}

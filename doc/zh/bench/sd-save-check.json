@@ -1,0 +1,8 @@
+{
+  "fontinfo_after_save": "fontinfo\r\nfont status=1 crc=793B7E8C hits=8042 misses=533 reads=533 bytes=74902 draw_ms=626 max_ms=626 size=132045 suspended=0\r\nrender io_ms=554 tiles=30 skipped=90 pixels=38400\r\nch> ",
+  "settled": "fontinfo\r\nfont status=1 crc=793B7E8C hits=8084 misses=543 reads=543 bytes=76063 draw_ms=61 max_ms=626 size=132045 suspended=0\r\nrender io_ms=7 tiles=30 skipped=90 pixels=38400\r\nch> ",
+  "screen_comparison": {
+    "after_overlay_difference_bbox": null,
+    "exact_pixels": true
+  }
+}

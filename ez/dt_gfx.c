@@ -3,7 +3,14 @@
  * GPL v3 or later, same as NanoVNA-D.
  */
 #include <string.h>
+#ifdef DT_PIXEL_AUDIT
+#include <assert.h>
+#include <stdio.h>
+#endif
 #include "dt_gfx.h"
+#ifdef DT_USE_SD_FONTS
+#include "font_io.h"
+#endif
 
 #ifndef DT_MAX_PRIMS
 #define DT_MAX_PRIMS   150
@@ -38,6 +45,7 @@ static int        max_prims, max_points, max_text;
 static int        n_prims, n_points, n_text, overflow;
 
 int dt_gfx_set_memory(void *mem, uint32_t size) {
+  dt_gfx_invalidate();
   uint8_t *m = (uint8_t *)mem;
   uint32_t pr = DT_MAX_PRIMS * sizeof(dt_prim_t), pt = DT_MAX_POINTS * sizeof(int16_t);
   if (size < pr + pt + 256) { prims = NULL; return 0; }
@@ -159,16 +167,83 @@ void dt_polyline(const int16_t *xy, int n, int thick, dt_color_t c) {
   p->x -= thick; p->y -= thick; p->w += 2 * thick; p->h += 2 * thick;
 }
 
-static const dt_glyph_t *glyph(const dt_font_t *f, uint8_t ch) {
+static const dt_glyph_t *glyph(const dt_font_t *f, uint32_t ch) {
+  if (f->codes) {
+    int lo = 0, hi = f->count;
+    while (lo < hi) { int mid = (lo + hi) / 2; if (f->codes[mid] < ch) lo = mid + 1; else hi = mid; }
+    if (lo < f->count && f->codes[lo] == ch) return f->g + lo;
+#ifdef DT_PIXEL_AUDIT
+    fprintf(stderr, "missing native glyph U+%04lx font=%s\n", (unsigned long)ch, f == &dt_font_bar ? "bar" : f == &dt_font_key ? "key" : "micro");
+    assert(0);
+#endif
+    if (ch != '?') return glyph(f, '?');
+    return NULL;
+  }
   if (ch < f->first || ch > f->last) ch = '?';
   if (ch < f->first || ch > f->last) return NULL;
   return &f->g[ch - f->first];
 }
 
+#pragma GCC optimize ("Os")
+#ifdef DT_USE_SD_FONTS
+#include "zh_font_pack.inc"
+static const uint8_t *zh_decode(int size,int index) {
+  unsigned stride=size*size/4;
+  return font_io_block((size==20?ZH_DISK_20:ZH_DISK_12)+index*stride,stride);
+}
+#else
+#include "zh_font.inc"
+#include "zh_decode.h"
+#endif
+#ifdef DT_ZH_TEST
+#include <stdio.h>
+int dt_zh_dump(int size, const char *path) {
+  int count = size == 12 ? ZH_COUNT : (int)(sizeof zh_large / sizeof zh_large[0]);
+  if (size == 20) {
+    count = 0;
+    for (int i = 0; i < ZH_COUNT; i++) if (zh_large[i] >= count) count = zh_large[i] + 1;
+  }
+  FILE *file = fopen(path, "wb");
+  if (!file) return 0;
+  for (int i = 0; i < count; i++) {
+    const uint8_t *bits = zh_decode(size, i);
+    if (!bits) { fclose(file); return 0; }
+    fwrite(bits, 1, size * size / 4, file);
+  }
+  fclose(file); return 1;
+}
+#endif
+
+uint32_t dt_utf8_next(const char **s) {
+  const uint8_t *p = (const uint8_t *)*s;
+  uint32_t ch = *p++;
+  if (ch >= 0xC2 && ch <= 0xDF && p[0] && (p[0] & 0xC0) == 0x80) {
+    ch = ((ch & 31) << 6) | (p[0] & 63); p++;
+  } else if (ch >= 0xE0 && ch <= 0xEF && p[0] && p[1] &&
+      (p[0] & 0xC0) == 0x80 && (p[1] & 0xC0) == 0x80) {
+    ch = ((ch & 15) << 12) | ((p[0] & 63) << 6) | (p[1] & 63); p += 2;
+  }
+  *s = (const char *)p;
+  return ch;
+}
+
+static int zh_index(uint32_t ch) {
+  int lo = 0, hi = ZH_COUNT;
+  while (lo < hi) {
+    int mid = (lo + hi) / 2;
+    if (zh_code[mid] < ch) lo = mid + 1; else hi = mid;
+  }
+  return lo < ZH_COUNT && zh_code[lo] == ch ? lo : -1;
+}
+static int zh_size(const dt_font_t *f) { return f->height >= 25 ? 20 : 12; }
+
 static int text_width_px(const dt_font_t *f, const char *s) {
   int w = 0;
-  for (; *s; s++) {
-    const dt_glyph_t *g = glyph(f, (uint8_t)*s);
+  while (*s) {
+    uint32_t ch = dt_utf8_next(&s);
+    if (f->codes) { const dt_glyph_t *g = glyph(f, ch); if (g) w += g->adv; continue; }
+    if (ch > 255) { w += zh_size(f) + 1; continue; }
+    const dt_glyph_t *g = glyph(f, (uint8_t)ch);
     if (g) w += g->adv;
   }
   return w;
@@ -190,6 +265,12 @@ void dt_text(int x, int y, const dt_font_t *f, dt_color_t c, int align, const ch
   // A font's height is in layout pixels; scaled glyphs can round a pixel or two past it
   p->x = x; p->y = DT_PX(y); p->w = w; p->h = DT_SCALE2 == 2 ? f->height : DT_PX(f->height) + 2;
   p->u.t.f = f; p->u.t.s = s;
+#ifdef DT_PIXEL_AUDIT
+  if (f->codes) {
+    assert(p->x >= 0 && p->x + p->w <= DT_DW);
+    assert(p->y >= 0 && p->y + p->h <= DT_DH);
+  }
+#endif
 }
 
 //------------------------------------------------------------------------------
@@ -197,35 +278,50 @@ void dt_text(int x, int y, const dt_font_t *f, dt_color_t c, int align, const ch
 //------------------------------------------------------------------------------
 static uint16_t *band;          // current band buffer
 static int band_y, band_h;
+static int band_x, band_w = DT_DW;
+#define TILE_W 160
+#define TILE_H 8
+#define TILE_COLS ((DT_DW+TILE_W-1)/TILE_W)
+#define TILE_ROWS ((DT_DH+TILE_H-1)/TILE_H)
+#ifdef TINYSA_F303
+static uint32_t tile_hash[TILE_ROWS*TILE_COLS] __attribute__((section(".ram4.gfx_tiles"),aligned(4)));
+#else
+static uint32_t tile_hash[TILE_ROWS*TILE_COLS];
+#endif
+static uint32_t rendered_tiles, skipped_tiles, rendered_pixels;
+void dt_gfx_invalidate(void) { memset(tile_hash,0,sizeof tile_hash); }
+void dt_gfx_cache_stats(uint32_t s[3]) { s[0]=rendered_tiles;s[1]=skipped_tiles;s[2]=rendered_pixels; }
 
 #define SWAP16(v) ((uint16_t)(((v) >> 8) | ((v) << 8)))
 
 static inline void put(int x, int y, dt_color_t c) {
-  if ((unsigned)x >= DT_DW) return;
+  x -= band_x;
+  if ((unsigned)x >= (unsigned)band_w) return;
   y -= band_y;
   if ((unsigned)y >= (unsigned)band_h) return;
-  band[y * DT_DW + x] = SWAP16(c);
+  band[y * band_w + x] = SWAP16(c);
 }
 
 static void fill(int x, int y, int w, int h, dt_color_t c) {
   int x1 = x + w, y1 = y + h;
-  if (x < 0) x = 0;
-  if (x1 > DT_DW) x1 = DT_DW;
+  if (x < band_x) x = band_x;
+  if (x1 > band_x+band_w) x1 = band_x+band_w;
   if (y < band_y) y = band_y;
   if (y1 > band_y + band_h) y1 = band_y + band_h;
   uint16_t v = SWAP16(c);
   for (; y < y1; y++) {
-    uint16_t *row = &band[(y - band_y) * DT_DW];
-    for (int i = x; i < x1; i++) row[i] = v;
+    uint16_t *row = &band[(y - band_y) * band_w];
+    for (int i = x; i < x1; i++) row[i-band_x] = v;
   }
 }
 
 // Blend color c over the band pixel with alpha a (0..15)
 static inline void blend(int x, int y, dt_color_t c, int a) {
-  if (a <= 0 || (unsigned)x >= DT_DW) return;
+  x -= band_x;
+  if (a <= 0 || (unsigned)x >= (unsigned)band_w) return;
   y -= band_y;
   if ((unsigned)y >= (unsigned)band_h) return;
-  uint16_t *d = &band[y * DT_DW + x];
+  uint16_t *d = &band[y * band_w + x];
   if (a >= 15) { *d = SWAP16(c); return; }
   uint16_t b = SWAP16(*d);
   int br = b >> 11, bg = (b >> 5) & 63, bb = b & 31;
@@ -239,11 +335,25 @@ static inline void blend(int x, int y, dt_color_t c, int a) {
 static void draw_glyph(int gx, int gy, const dt_font_t *f, const dt_glyph_t *g, dt_color_t c) {
   int w = g->w, h = g->h;
   if (w == 0 || h == 0) return;
+  if(gx+w<=band_x || gx>=band_x+band_w)return;
   int r0 = band_y - gy, r1 = band_y + band_h - gy;    // rows inside this band
   if (r0 < 0) r0 = 0;
   if (r1 > h) r1 = h;
   if (r0 >= r1) return;
-  const uint8_t *d = f->bits + g->off;
+  const uint8_t *d;
+#ifdef DT_USE_SD_FONTS
+  d=font_io_glyph(f,g);if(!d)return;
+#else
+  d=f->bits+g->off;
+#endif
+  if (f->rle == 2) {
+    for (int r = r0; r < r1; r++)
+      for (int col = 0; col < w; col++) {
+        int i = r * w + col;
+        if (d[i >> 3] & (0x80 >> (i & 7))) put(gx + col, gy + r, c);
+      }
+    return;
+  }
   if (!f->rle) {
     for (int r = r0; r < r1; r++)
       for (int col = 0; col < w; col++) {
@@ -271,8 +381,38 @@ static void draw_glyph(int gx, int gy, const dt_font_t *f, const dt_glyph_t *g, 
 
 static void draw_text(const dt_prim_t *p) {
   int x = p->x;
-  for (const char *s = p->u.t.s; *s; s++) {
-    const dt_glyph_t *g = glyph(p->u.t.f, (uint8_t)*s);
+  const char *s = p->u.t.s;
+  while (*s) {
+    uint32_t ch = dt_utf8_next(&s);
+    if (p->u.t.f->codes) {
+      const dt_glyph_t *g = glyph(p->u.t.f, ch);
+      if (g) { draw_glyph(x + g->xo, p->y + g->yo, p->u.t.f, g, p->c); x += g->adv; }
+      continue;
+    }
+    if (ch > 255) {
+      int size = zh_size(p->u.t.f), index = zh_index(ch);
+#ifdef DT_PIXEL_AUDIT
+      if (index < 0) { fprintf(stderr,"missing CJK glyph U+%04lx\n",(unsigned long)ch); assert(0); }
+#endif
+      int gy = p->y + (p->u.t.f->height - size) / 2;
+      if (index >= 0 && x+size>band_x && x<band_x+band_w && gy+size>band_y && gy<band_y+band_h) {
+        int large = zh_large[index];
+        int source_size = size == 20 && large >= 0 ? 20 : 12;
+        const uint8_t *bits = zh_decode(source_size, source_size == 20 ? large : index);
+        if (!bits) { x += size + 1; continue; }
+        for (int r = 0; r < size; r++) {
+          if (gy + r < band_y || gy + r >= band_y + band_h) continue;
+          for (int col = 0; col < size; col++) {
+            int i = (r * source_size / size) * source_size + col * source_size / size;
+            int alpha = (bits[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+            if (alpha) blend(x + col, gy + r, p->c, alpha * 5);
+          }
+        }
+      }
+      x += size + 1;
+      continue;
+    }
+    const dt_glyph_t *g = glyph(p->u.t.f, (uint8_t)ch);
     if (!g) continue;
     draw_glyph(x + g->xo, p->y + g->yo, p->u.t.f, g, p->c);
     x += g->adv;
@@ -353,6 +493,20 @@ static void draw_bits(const dt_prim_t *p) {
 }
 
 void dt_gfx_render(int y0, int y1, uint16_t *buf, int buf_pixels, dt_flush_t flush) {
+  dt_gfx_invalidate();
+  rendered_tiles=skipped_tiles=rendered_pixels=0;
+  band_x=0;band_w=DT_DW;
+#ifdef DT_USE_SD_FONTS
+  font_io_frame(true);
+  if(!font_io_begin()) {
+    dt_gfx_begin(DT_RGB(0,0,0));
+    dt_text(16,70,&dt_font_fallback,DT_RGB(255,160,0),DT_LEFT,"SD FONT RESOURCE NOT READY");
+    dt_text(16,110,&dt_font_fallback,DT_RGB(255,255,255),DT_LEFT,"Insert the SD card containing EZH3.FNT.");
+    dt_text(16,140,&dt_font_fallback,DT_RGB(255,255,255),DT_LEFT,"USB console: usbdisk on / usbdisk off");
+    dt_text(16,170,&dt_font_fallback,DT_RGB(255,255,255),DT_LEFT,"The expected file is checked with CRC32.");
+    dt_text(16,210,&dt_font_fallback,DT_RGB(255,255,255),DT_LEFT,"USB DFU recovery remains available.");
+  }
+#endif
   int bh = buf_pixels / DT_DW;
   if (bh < 1 || !prims) return;
   if (y0 < 0) y0 = 0;
@@ -377,4 +531,100 @@ void dt_gfx_render(int y0, int y1, uint16_t *buf, int buf_pixels, dt_flush_t flu
     }
     flush(band_y, band_h, buf);
   }
+#ifdef DT_USE_SD_FONTS
+  font_io_frame(false);
+#endif
 }
+
+static uint32_t mix(uint32_t h,uint32_t v) { return (h^v)*16777619u; }
+static uint32_t hash_bytes(uint32_t h,const void *data,unsigned length) {
+  const uint8_t *p=data;while(length--)h=mix(h,*p++);return h;
+}
+static bool intersects(const dt_prim_t *p,int x,int y,int w,int h) {
+  // Two pixels of conservative padding include possible font overhangs.
+  return p->x-2<x+w && p->x+p->w+2>x && p->y-2<y+h && p->y+p->h+2>y;
+}
+static uint32_t hash_tile(int x,int y,int w,int h) {
+  uint32_t v=mix(2166136261u,bg_color);
+  for(int i=0;i<n_prims;i++) {
+    const dt_prim_t *p=prims+i;if(!intersects(p,x,y,w,h))continue;
+    v=mix(v,p->type);v=mix(v,p->c);
+    v=mix(v,(uint16_t)p->x|((uint32_t)(uint16_t)p->y<<16));
+    v=mix(v,(uint16_t)p->w|((uint32_t)(uint16_t)p->h<<16));
+    switch(p->type) {
+    case P_TEXT:
+      v=hash_bytes(v,&p->u.t.f,sizeof p->u.t.f);
+      v=hash_bytes(v,p->u.t.s,strlen(p->u.t.s)+1);break;
+    case P_POLY:case P_LINE:
+      if(p->type==P_LINE)v=mix(v,p->a);
+      v=mix(v,p->u.p.n);
+      v=hash_bytes(v,points+p->u.p.first,p->u.p.n*2*sizeof *points);break;
+    case P_HDASH:case P_VDASH:v=mix(v,p->a);v=mix(v,p->b);break;
+    case P_BITS:
+      v=mix(v,p->a);v=mix(v,p->u.m.n);v=mix(v,p->u.m.stride);
+      v=hash_bytes(v,p->u.m.b,p->u.m.n*p->u.m.stride);break;
+    default:break;
+    }
+  }
+  return v?v:1;
+}
+void dt_gfx_render_cached(int y0,int y1,uint16_t *buf,int buf_pixels,dt_flush_rect_t flush) {
+  rendered_tiles=skipped_tiles=rendered_pixels=0;
+  if(!prims || buf_pixels<TILE_W*TILE_H)return;
+#ifdef DT_USE_SD_FONTS
+  font_io_frame(true);
+  if(!font_io_begin()) {
+    // Reuse the embedded recovery page, with the full-width flush adapter below.
+    dt_gfx_begin(DT_RGB(0,0,0));
+    dt_text(16,70,&dt_font_fallback,DT_RGB(255,160,0),DT_LEFT,"SD FONT RESOURCE NOT READY");
+    dt_text(16,110,&dt_font_fallback,DT_RGB(255,255,255),DT_LEFT,"Insert the SD card containing EZH3.FNT.");
+    dt_text(16,140,&dt_font_fallback,DT_RGB(255,255,255),DT_LEFT,"USB console: usbdisk on / usbdisk off");
+    dt_text(16,170,&dt_font_fallback,DT_RGB(255,255,255),DT_LEFT,"The expected file is checked with CRC32.");
+    dt_text(16,210,&dt_font_fallback,DT_RGB(255,255,255),DT_LEFT,"USB DFU recovery remains available.");
+    dt_gfx_invalidate();
+  }
+#endif
+  if(y0<0)y0=0;
+  if(y1>DT_H)y1=DT_H;
+  y0=DT_PX(y0);y1=DT_PX(y1);band=buf;
+  for(int ty=y0/TILE_H;ty*TILE_H<y1;ty++) {
+    int top=ty*TILE_H,bottom=top+TILE_H;
+    if(bottom>DT_DH)bottom=DT_DH;
+    bool complete=top>=y0 && bottom<=y1;
+    band_y=top<y0?y0:top;band_h=(bottom>y1?y1:bottom)-band_y;
+    for(int tx=0;tx<TILE_COLS;tx++) {
+      band_x=tx*TILE_W;band_w=DT_DW-band_x;if(band_w>TILE_W)band_w=TILE_W;
+      unsigned slot=ty*TILE_COLS+tx;
+      uint32_t signature=hash_tile(band_x,band_y,band_w,band_h);
+      if(complete && tile_hash[slot]==signature){skipped_tiles++;continue;}
+      fill(band_x,band_y,band_w,band_h,bg_color);
+      for(int i=0;i<n_prims;i++) {
+        const dt_prim_t *p=prims+i;
+        if(!intersects(p,band_x,band_y,band_w,band_h))continue;
+        switch(p->type) {
+        case P_RECT:fill(p->x,p->y,p->w,p->h,p->c);break;
+        case P_TEXT:draw_text(p);break;
+        case P_POLY:draw_poly(p);break;
+        case P_LINE:draw_line(p);break;
+        case P_HDASH:case P_VDASH:draw_dash(p);break;
+        case P_BITS:draw_bits(p);break;
+        }
+      }
+      flush(band_x,band_y,band_w,band_h,buf);
+      tile_hash[slot]=complete?signature:0;
+      rendered_tiles++;rendered_pixels+=band_w*band_h;
+    }
+  }
+#ifdef DT_USE_SD_FONTS
+  font_io_frame(false);
+#endif
+}
+#ifdef DT_CACHE_VERIFY
+// Test-only reference drawing must not destroy the incremental LCD history.
+void dt_gfx_reference(int y0,int y1,uint16_t *buf,int pixels,dt_flush_t flush) {
+  uint32_t saved[sizeof tile_hash/sizeof *tile_hash];
+  memcpy(saved,tile_hash,sizeof saved);
+  dt_gfx_render(y0,y1,buf,pixels,flush);
+  memcpy(tile_hash,saved,sizeof saved);
+}
+#endif

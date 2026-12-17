@@ -5,33 +5,37 @@
  */
 #include <string.h>
 #include <math.h>
+#ifdef DT_PIXEL_AUDIT
+#include <assert.h>
+#endif
 #include "ez_screens.h"
+#pragma GCC optimize ("Os")
 
 //------------------------------------------------------------------------------
 // Themes: one accent, green and orange only for good / act
 //------------------------------------------------------------------------------
 const ez_theme_t ez_themes[EZ_THEME_COUNT] = {
-  { "ORANGE",
+  { "橙色",
     DT_RGB(0,0,0),       DT_RGB(28,24,20),   DT_RGB(232,232,232), DT_RGB(255,255,255), DT_RGB(150,140,130),
     DT_RGB(210,205,200), DT_RGB(92,80,68),   DT_RGB(40,34,28),    DT_RGB(255,140,0),   DT_RGB(255,150,20),
     DT_RGB(0,0,0),       DT_RGB(46,224,127), DT_RGB(255,72,56),   DT_RGB(255,140,0),   DT_RGB(38,22,4),
     DT_RGB(46,40,34) },
-  { "BLUE",
+  { "蓝色",
     DT_RGB(0,0,0),       DT_RGB(26,26,26),   DT_RGB(232,232,232), DT_RGB(255,255,255), DT_RGB(140,140,140),
     DT_RGB(207,207,207), DT_RGB(90,90,90),   DT_RGB(38,38,38),    DT_RGB(0,200,255),   DT_RGB(0,200,255),
     DT_RGB(0,0,0),       DT_RGB(46,224,127), DT_RGB(255,158,27),  DT_RGB(0,200,255),   DT_RGB(8,26,34),
     DT_RGB(44,44,44) },
-  { "NIGHT",
+  { "夜间",
     DT_RGB(0,0,0),       DT_RGB(22,4,4),     DT_RGB(200,70,58),   DT_RGB(255,90,74),   DT_RGB(122,42,34),
     DT_RGB(166,58,48),   DT_RGB(74,20,16),   DT_RGB(34,8,6),      DT_RGB(200,40,28),   DT_RGB(255,106,85),
     DT_RGB(0,0,0),       DT_RGB(255,138,112),DT_RGB(255,106,85),  DT_RGB(255,90,74),   DT_RGB(20,3,2),
     DT_RGB(50,12,10) },
-  { "DAY",
+  { "日间",
     DT_RGB(255,255,255), DT_RGB(241,238,228),DT_RGB(26,26,26),    DT_RGB(0,0,0),       DT_RGB(94,94,94),
     DT_RGB(42,42,42),    DT_RGB(138,138,138),DT_RGB(214,210,198), DT_RGB(20,70,184),   DT_RGB(20,70,184),
     DT_RGB(255,255,255), DT_RGB(11,122,59),  DT_RGB(184,80,0),    DT_RGB(20,70,184),   DT_RGB(227,234,248),
     DT_RGB(225,222,212) },
-  { "PHOSPHOR",
+  { "荧光",
     DT_RGB(2,10,4),      DT_RGB(10,31,15),   DT_RGB(108,240,140), DT_RGB(184,255,200), DT_RGB(47,122,69),
     DT_RGB(88,200,116),  DT_RGB(31,90,48),   DT_RGB(14,42,22),    DT_RGB(51,255,102),  DT_RGB(51,255,102),
     DT_RGB(2,16,6),      DT_RGB(184,255,200),DT_RGB(51,255,102),  DT_RGB(51,255,102),  DT_RGB(6,24,11),
@@ -152,22 +156,22 @@ int ez_status_key_at(int x) {
 static void status_bar(const ez_model_t *m) {
   int h = EZ_STATUS_H;
   dt_rect(0, 0, 30, h - 1, T->accent);
-  dt_text(15, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "EZ");
+  dt_text(15, 4, &dt_font_micro, T->on_accent, DT_CENTER, "EZ");
   int x = 30;
 #ifdef EZ_CALLSIGN                                    // "by OE4JHW" next to the badge
-  {
-    int cw = dt_text_width(&dt_font_small, "by " EZ_CALLSIGN) + 16;
-    dt_text(x + 8, 5, &dt_font_small, T->muted, DT_LEFT, "by " EZ_CALLSIGN);
+  if (m->screen == EZ_SCR_MENU) {
+    int cw = dt_text_width(&dt_font_bar, "by " EZ_CALLSIGN) + 16;
+    dt_text(x + 8, 2, &dt_font_bar, T->text, DT_LEFT, "by " EZ_CALLSIGN);
     x += cw;
     dt_vline(x, 0, h, 1, T->border);
   }
 #endif
-  int w = dt_text_width(&dt_font_small, m->title) + 16;
-  dt_text(x + 8, 5, &dt_font_small, T->accent_text, DT_LEFT, m->title);
+  int w = dt_text_width(&dt_font_bar, m->title) + 16;
+  dt_text(x + 8, 2, &dt_font_bar, T->accent_text, DT_LEFT, m->title);
   if (m->help) {
     int hx = x + w - 2;
     dt_frame(hx, 4, 15, 15, 1, T->muted);
-    dt_text(hx + 8, 5, &dt_font_small, T->muted, DT_CENTER, "?");
+    dt_text(hx + 8, 2, &dt_font_bar, T->muted, DT_CENTER, "?");
     w += 19;
   }
   dt_vline(x + w, 0, h, 1, T->border);
@@ -176,20 +180,20 @@ static void status_bar(const ez_model_t *m) {
   char buf[8];
   if (m->battery >= 0) {
     char *e = ez_fmt_uint(buf, m->battery); e[0] = '%'; e[1] = 0;
-    w = dt_text_width(&dt_font_small, buf) + 14;
+    w = dt_text_width(&dt_font_bar, buf) + 14;
     r -= w;
-    dt_text(r + 7, 5, &dt_font_small, m->battery < 15 ? T->warn : T->text, DT_LEFT, dt_strdup(buf));
+    dt_text(r + 7, 2, &dt_font_bar, m->battery < 15 ? T->warn : T->text, DT_LEFT, dt_strdup(buf));
     dt_vline(r, 0, h, 1, T->border);
   }
   // SAVE CSV and SAVE BMP keys left of the battery
   sb_key_x[0][0] = sb_key_x[0][1] = sb_key_x[1][0] = sb_key_x[1][1] = -1;
   for (int k = EZ_SAVE_BMP; k <= EZ_SAVE_CSV; k++) {
     if (!((m->save_keys >> k) & 1)) continue;
-    const char *l = k == EZ_SAVE_BMP ? "SAVE BMP" : "SAVE CSV";
-    w = dt_text_width(&dt_font_small, l) + 12;
+    const char *l = k == EZ_SAVE_BMP ? "存图" : "存表";
+    w = dt_text_width(&dt_font_bar, l) + 12;
     r -= w + 2;
     dt_rect(r + 1, 2, w, h - 5, T->accent);        // a key: 2 primitives
-    dt_text(r + 1 + w / 2, 5, &dt_font_small, T->on_accent, DT_CENTER, l);
+    dt_text(r + 1 + w / 2, 2, &dt_font_bar, T->on_accent, DT_CENTER, l);
     sb_key_x[k][0] = r;
     sb_key_x[k][1] = r + w + 2;
   }
@@ -200,15 +204,15 @@ static void status_bar(const ez_model_t *m) {
   for (;;) {
     int need = 0;
     for (int i = 0; i < shown; i++)
-      if (m->chip[i]) need += dt_text_width(&dt_font_small, m->chip[i]) + 14;
+      if (m->chip[i]) need += dt_text_width(&dt_font_bar, m->chip[i]) + 14;
     if (left + need <= r || shown == 0) break;
     shown--;
   }
   for (int i = shown - 1; i >= 0; i--) {
     if (!m->chip[i]) continue;
-    w = dt_text_width(&dt_font_small, m->chip[i]) + 14;
+    w = dt_text_width(&dt_font_bar, m->chip[i]) + 14;
     r -= w;
-    dt_text(r + 7, 5, &dt_font_small, (m->chip_warn >> i) & 1 ? T->warn : T->text, DT_LEFT, m->chip[i]);
+    dt_text(r + 7, 2, &dt_font_bar, (m->chip_warn >> i) & 1 ? T->warn : T->text, DT_LEFT, m->chip[i]);
     dt_vline(r, 0, h, 1, T->border);
   }
   dt_hline(0, h - 1, DT_W, 1, T->border);
@@ -237,17 +241,17 @@ static void soft_keys(const ez_model_t *m) {
     bool main = (k == m->main_key);
     if (main) dt_rect(bx, by, bw, bh, T->accent);
     else { dt_rect(bx, by, bw, bh, T->panel); dt_frame(bx, by, bw, bh, 1, T->border); }
-    dt_color_t c = main ? T->on_accent : T->accent_text;
+    dt_color_t c = main ? T->on_accent : T->strong;
     int cy = by + bh / 2;
     if (m->keys[k][0] == EZ_KEY_LEFT[0])       tri_left(x + w / 2, cy, 10, c);
     else if (m->keys[k][0] == EZ_KEY_RIGHT[0]) tri_right(x + w / 2, cy, 10, c);
     else if (m->keys[k][0] == EZ_KEY_FLIP[0]) {   // DISPLAY, then a triangle up and one down
-      int tw = dt_text_width(&dt_font_bodyb, "DISPLAY"), lx = x + w / 2 - (tw + 36) / 2;
-      dt_text(lx, cy - dt_font_bodyb.height / 2, &dt_font_bodyb, c, DT_LEFT, "DISPLAY");
+      int tw = dt_text_width(&dt_font_key, "旋转屏幕"), lx = x + w / 2 - (tw + 36) / 2;
+      dt_text(lx, cy - dt_font_key.height / 2, &dt_font_key, c, DT_LEFT, "旋转屏幕");
       tri_up(lx + tw + 12, cy - 1, 6, c);
       tri_down(lx + tw + 28, cy + 1, 6, c);
     }
-    else dt_text(x + w / 2, cy - dt_font_bodyb.height / 2, &dt_font_bodyb, c, DT_CENTER, m->keys[k]);
+    else dt_text(x + w / 2, cy - dt_font_key.height / 2, &dt_font_key, c, DT_CENTER, m->keys[k]);
   }
 }
 
@@ -255,7 +259,7 @@ static void banner(const ez_model_t *m) {
   if (!m->banner) return;
   int h = 24, y = EZ_KEYS_Y - h;
   dt_rect(0, y, DT_W, h, T->warn);
-  dt_text(12, y + 4, &dt_font_body, T->on_accent, DT_LEFT, m->banner);
+  dt_text(12, y + 4, &dt_font_micro, T->on_accent, DT_LEFT, m->banner);
 }
 
 // Five squares, the first n filled, ending at x_right
@@ -268,10 +272,27 @@ static void rating(int x_right, int y, int s, int n) {
 
 // Label / value row between x0 and x1
 static void row(int x0, int x1, int y, int h, const ez_item_t *it) {
-  int ty = y + (h - dt_font_body.height) / 2;
-  dt_text(x0 + 14, ty, &dt_font_small, T->muted, DT_LEFT, it->label);
-  if (it->value)
-    dt_text(x1 - 12, ty, &dt_font_body, it->good ? T->good : it->warn ? T->warn : T->strong, DT_RIGHT, it->value);
+  int ty = y + (h - dt_font_micro.height) / 2;
+  const char *value = it->value;
+  char compact[96];
+  if (value && dt_text_width(&dt_font_micro, it->label) + dt_text_width(&dt_font_micro, value) + 8 > x1 - x0 - 26) {
+    static const char *const units[] = {" GHz", " MHz", " kHz", " Hz"};
+    for (unsigned i = 0; i < sizeof units / sizeof units[0]; i++) {
+      const char *at = strstr(value, units[i]);
+      unsigned n = strlen(units[i]);
+      if (!at || strncmp(at + n, " / ", 3) || !strstr(at + n + 3, units[i])) continue;
+      size_t prefix = at - value;
+      if (strlen(value) - n >= sizeof compact) break;
+      memcpy(compact, value, prefix); strcpy(compact + prefix, at + n);
+      value = dt_strdup(compact); break;
+    }
+  }
+  dt_text(x0 + 14, ty, &dt_font_micro, T->para, DT_LEFT, it->label);
+#ifdef DT_PIXEL_AUDIT
+  if (value) assert(dt_text_width(&dt_font_micro,it->label)+dt_text_width(&dt_font_micro,value)+8<=x1-x0-26);
+#endif
+  if (value)
+    dt_text(x1 - 12, ty, &dt_font_micro, it->good ? T->good : it->warn ? T->warn : T->strong, DT_RIGHT, value);
   dt_hline(x0, y + h - 1, x1 - x0, 1, T->rule);
 }
 
@@ -280,18 +301,17 @@ static int wrap(int x, int y, int w, const dt_font_t *f, dt_color_t c, const cha
   char line[72];
   int lines = 0;
   while (*s) {
-    int len = 0, fit = 0;
-    while (s[len] && s[len] != '\n' && len < 71) {
-      if (s[len] == ' ') {
-        memcpy(line, s, len); line[len] = 0;
-        if (dt_text_width(f, line) > w) break;
-        fit = len;
-      }
-      len++;
-    }
-    if (!s[len] || s[len] == '\n') {
-      memcpy(line, s, len); line[len] = 0;
-      if (dt_text_width(f, line) <= w || !fit) fit = len;
+    int len = 0, fit = 0, word_break = 0;
+    while (s[len] && s[len] != '\n') {
+      const char *next = s + len;
+      uint32_t ch = dt_utf8_next(&next);
+      int end = (int)(next - s);
+      if (end >= (int)sizeof line) break;
+      memcpy(line, s, end); line[end] = 0;
+      if (dt_text_width(f, line) > w && len) { if (word_break) fit = word_break; break; }
+      fit = len = end;
+      if (ch == ' ') word_break = len - 1;
+      else if (ch > 255) word_break = len;
     }
     if (!fit) fit = len;
     memcpy(line, s, fit); line[fit] = 0;
@@ -309,7 +329,7 @@ static int readout(const ez_model_t *m, int x0, int x1, int y) {
   int h = 142;
   dt_rect(x0, y, x1 - x0, h, T->panel);
   dt_rect(x0, y, 5, h, T->accent);
-  if (m->big_label) dt_text(x0 + 16, y + 8, &dt_font_small, T->muted, DT_LEFT, m->big_label);
+  if (m->big_label) dt_text(x0 + 16, y + 8, &dt_font_micro, T->para, DT_LEFT, m->big_label);
   if (m->big) {
     int w = dt_text_width(&dt_font_huge, m->big);
     dt_text(x0 + 12, y + 8, &dt_font_huge, T->strong, DT_LEFT, m->big);
@@ -321,8 +341,8 @@ static int readout(const ez_model_t *m, int x0, int x1, int y) {
             DT_LEFT, m->verdict);
   if (m->rating) rating(x1 - 14, vy + 5, 13, m->rating);
   if (m->sub) {                                   // the bigger font where it fits
-    const dt_font_t *f = dt_text_width(&dt_font_body, m->sub) <= x1 - x0 - 28 ? &dt_font_body : &dt_font_small;
-    dt_text(x0 + 16, vy + 23, f, T->muted, DT_LEFT, m->sub);
+    const dt_font_t *f = dt_text_width(&dt_font_micro, m->sub) <= x1 - x0 - 28 ? &dt_font_micro : &dt_font_micro;
+    dt_text(x0 + 16, vy + 23, f, T->para, DT_LEFT, m->sub);
   }
   return y + h;
 }
@@ -370,7 +390,7 @@ static void chart(const ez_model_t *m, const box_t *b, bool db_labels) {
     dt_hline(b->x, y, b->w, 1, T->grid);
     if (db_labels && y > b->y + 2 && y < b->y + b->h - 14) {
       ez_fmt_fixed(buf, g, 0);
-      dt_text(b->x + 3, y + 1, &dt_font_small, T->muted, DT_LEFT, dt_strdup(buf));
+      dt_text(b->x + 3, y + 1, &dt_font_micro, T->para, DT_LEFT, dt_strdup(buf));
     }
   }
   for (int i = 1; i < 10; i++) dt_vline(b->x + i * b->w / 10, b->y, b->h, 1, T->grid);
@@ -379,7 +399,7 @@ static void chart(const ez_model_t *m, const box_t *b, bool db_labels) {
   if (!isnan(m->limit)) {
     int y = chart_y(m, b, m->limit);
     dt_hdash(b->x, y, b->w, 1, 6, 4, T->warn);
-    if (m->limit_label) dt_text(b->x + b->w - 4, y - 15, &dt_font_small, T->warn, DT_RIGHT, m->limit_label);
+    if (m->limit_label) dt_text(b->x + b->w - 4, y - dt_font_micro.height, &dt_font_micro, T->warn, DT_RIGHT, m->limit_label);
   }
   // target
   if (m->target >= m->f_start && m->target <= m->f_stop && m->target)
@@ -415,9 +435,9 @@ static void chart(const ez_model_t *m, const box_t *b, bool db_labels) {
   // frequency labels
   int ly = b->y + b->h + 2;
   ez_fmt_freq(buf, m->f_start, 3);
-  dt_text(b->x, ly, &dt_font_small, T->muted, DT_LEFT, dt_strdup(buf));
+  dt_text(b->x, ly, &dt_font_micro, T->para, DT_LEFT, dt_strdup(buf));
   ez_fmt_freq(buf, m->f_stop, 3);
-  dt_text(b->x + b->w, ly, &dt_font_small, T->muted, DT_RIGHT, dt_strdup(buf));
+  dt_text(b->x + b->w, ly, &dt_font_micro, T->para, DT_RIGHT, dt_strdup(buf));
 }
 
 //------------------------------------------------------------------------------
@@ -436,37 +456,40 @@ static void build_menu(const ez_model_t *m) {
     if (sel) { dt_rect(0, y, lw, rh - 1, T->panel); dt_rect(0, y, 6, rh - 1, T->accent); }
     dt_hline(0, y + rh - 1, lw, 1, T->rule);
     num[0] = '0'; num[1] = '1' + i; num[2] = 0;
-    dt_text(18, y + (rh - dt_font_small.height) / 2, &dt_font_small, T->muted, DT_LEFT, dt_strdup(num));
+    dt_text(18, y + (rh - dt_font_micro.height) / 2, &dt_font_micro, T->para, DT_LEFT, dt_strdup(num));
     dt_text(42, y + (rh - dt_font_big.height) / 2, &dt_font_big, sel ? T->accent_text : T->text, DT_LEFT, it->label);
     int r = lw - 12;
     if (sel) { tri_right(r - 4, y + rh / 2, 6, T->accent_text); r -= 16; }
     if (it->value)
-      dt_text(r, y + (rh - dt_font_small.height) / 2, &dt_font_small,
+      dt_text(r, y + (rh - dt_font_micro.height) / 2, &dt_font_micro,
               it->good ? T->good : it->warn ? T->warn : T->muted, DT_RIGHT, it->value);
   }
   // note panel
   dt_vline(lw, EZ_STATUS_H, EZ_KEYS_Y - EZ_STATUS_H, 1, T->border);
   int nx = lw + 18, nw = DT_W - nx - 14;
-  // the heading; too wide for the panel ("Transmitter Check"): on two lines
+  // the heading; too wide for the panel ("发射检测"): on two lines
   int ny = EZ_STATUS_H + 46;
   if (m->n_items) {
     ny = EZ_STATUS_H + 12 + wrap(nx, EZ_STATUS_H + 12, nw, &dt_font_big, T->accent_text, m->items[m->sel].label, 25) + 9;
   }
-  if (m->note) wrap(nx, ny, nw, &dt_font_body, T->para, m->note, 19);
+  if (m->note) wrap(nx, ny, nw, &dt_font_micro, T->para, m->note, 19);
 }
 
 static void build_list(const ez_model_t *m) {
   int y = EZ_STATUS_H, rh = (EZ_KEYS_Y - EZ_STATUS_H) / (m->n_items ? m->n_items : 1);
   if (rh > 34) rh = 34;
+  bool settings = m->title && !strcmp(m->title, "设置");
+  const dt_font_t *label_font = settings || rh < dt_font_big.height ? &dt_font_key : &dt_font_big;
+  const dt_font_t *value_font = settings ? &dt_font_bar : &dt_font_micro;
   for (int i = 0; i < m->n_items; i++, y += rh) {
     const ez_item_t *it = &m->items[i];
     bool sel = (i == m->sel);
     if (sel) { dt_rect(0, y, DT_W, rh - 1, T->panel); dt_rect(0, y, 6, rh - 1, T->accent); }
     dt_hline(0, y + rh - 1, DT_W, 1, T->rule);
-    dt_text(20, y + (rh - dt_font_big.height) / 2, &dt_font_big, sel ? T->accent_text : T->text, DT_LEFT, it->label);
+    dt_text(20, y + (rh - label_font->height) / 2, label_font, sel ? T->accent_text : T->text, DT_LEFT, it->label);
     if (it->value)
-      dt_text(DT_W - 16, y + (rh - dt_font_body.height) / 2, &dt_font_body,
-              it->good ? T->good : it->warn ? T->warn : T->muted, DT_RIGHT, it->value);
+      dt_text(DT_W - 16, y + (rh - value_font->height) / 2, value_font,
+              it->good ? T->good : it->warn ? T->warn : settings ? T->text : T->muted, DT_RIGHT, it->value);
   }
 }
 
@@ -489,7 +512,7 @@ static void build_readout_chart(const ez_model_t *m, bool bars) {
     dt_hline(b.x, gy, b.w, 1, T->grid);
     buf[0] = 0;
     if (g) { char *p = buf; *p++ = '-'; ez_fmt_uint(p, g); } else cat(buf, "0 dBc");
-    if (gy > b.y + 2 || !g) dt_text(b.x + 3, gy + 1, &dt_font_small, T->muted, DT_LEFT, dt_strdup(buf));
+    if (gy > b.y + 2 || !g) dt_text(b.x + 3, gy + 1, &dt_font_micro, T->para, DT_LEFT, dt_strdup(buf));
   }
   int ly = b.y + (int)(-m->limit / range * (b.h - 1));
   for (int i = 0; i < n; i++) {
@@ -501,15 +524,15 @@ static void build_readout_chart(const ez_model_t *m, bool bars) {
     bool high = i && dbc > m->limit;
     dt_rect(x, top, bw, b.y + b.h - top, i == 0 ? T->accent : high ? T->warn : T->good);
     char *p = ez_fmt_uint(buf, i + 1); cat(p, "H");
-    dt_text(x + bw / 2, b.y + b.h + 2, &dt_font_smallb, T->text, DT_CENTER, dt_strdup(buf));
+    dt_text(x + bw / 2, b.y + b.h + 2, &dt_font_micro, T->text, DT_CENTER, dt_strdup(buf));
     if (i) {
       ez_fmt_fixed(buf, dbc, 0);
-      int ty = top - 16; if (ty < b.y + 2) ty = b.y + 2;
-      dt_text(x + bw / 2, ty, &dt_font_small, high ? T->warn : T->text, DT_CENTER, dt_strdup(buf));
+      int ty = top - dt_font_micro.height; if (ty < b.y + 2) ty = b.y + 2;
+      dt_text(x + bw / 2, ty, &dt_font_micro, high ? T->warn : T->text, DT_CENTER, dt_strdup(buf));
     }
   }
   dt_hdash(b.x, ly, b.w, 1, 6, 4, T->warn);
-  if (m->limit_label) dt_text(b.x + b.w - 4, ly - 15, &dt_font_small, T->warn, DT_RIGHT, m->limit_label);
+  if (m->limit_label) dt_text(b.x + b.w - 4, ly - dt_font_micro.height, &dt_font_micro, T->warn, DT_RIGHT, m->limit_label);
   dt_frame(b.x, b.y, b.w, b.h, 1, T->border);
 }
 
@@ -559,35 +582,35 @@ static void build_scan(const ez_model_t *m) {
     ez_fmt_uint(buf, i + 1);
     bool sel = (i == m->sel);
     if (sel) dt_rect(x - 7, y - 1, 14, 16, T->accent);
-    dt_text(x, y, &dt_font_smallb, sel ? T->on_accent : T->strong, DT_CENTER, dt_strdup(buf));
+    dt_text(x, y, &dt_font_micro, sel ? T->on_accent : T->strong, DT_CENTER, dt_strdup(buf));
   }
   int y = b.y + b.h + 22, rh = 22;
   if (m->wf) {                                    // the waterfall in place of the list
     dt_hline(0, y - 1, DT_W, 1, T->border);
-    dt_text(20, y + 3, &dt_font_small, T->muted, DT_LEFT, "WATERFALL");
+    dt_text(20, y + 3, &dt_font_micro, T->para, DT_LEFT, "瀑布图");
     if (m->wf_note)
-      dt_text(DT_W - 16, y + 3, &dt_font_smallb, T->accent_text, DT_RIGHT, m->wf_note);
+      dt_text(DT_W - 16, y + 3, &dt_font_micro, T->accent_text, DT_RIGHT, m->wf_note);
     else {
       ez_fmt_fixed(buf, m->wf_lo, 0);
-      dt_text(EZ_WF_BAR_X - 6, y + 3, &dt_font_small, T->muted, DT_RIGHT, dt_strdup(buf));
+      dt_text(EZ_WF_BAR_X - 6, y + 3, &dt_font_micro, T->para, DT_RIGHT, dt_strdup(buf));
       char *e = ez_fmt_fixed(buf, m->wf_lo + EZ_WF_RANGE, 0); cat(e, " dBm");
-      dt_text(EZ_WF_BAR_X + EZ_WF_BAR_W + 6, y + 3, &dt_font_small, T->muted, DT_LEFT, dt_strdup(buf));
+      dt_text(EZ_WF_BAR_X + EZ_WF_BAR_W + 6, y + 3, &dt_font_micro, T->para, DT_LEFT, dt_strdup(buf));
     }
     dt_rect(0, EZ_WF_Y, DT_W, EZ_WF_BOT - EZ_WF_Y, DT_RGB(0, 0, 0));
     return;
   }
   // list of the strongest signals
   dt_hline(0, y - 1, DT_W, 1, T->border);
-  dt_text(20, y + 3, &dt_font_small, T->muted, DT_LEFT, "#");
-  dt_text(48, y + 3, &dt_font_small, T->muted, DT_LEFT, "FREQUENCY");
-  dt_text(222, y + 3, &dt_font_small, T->muted, DT_RIGHT, "LEVEL");
-  dt_text(292, y + 3, &dt_font_small, T->muted, DT_RIGHT, "POWER mW");
-  dt_text(312, y + 3, &dt_font_small, T->muted, DT_LEFT, "STRENGTH");
-  dt_text(DT_W - 16, y + 3, &dt_font_small, T->muted, DT_RIGHT, "USUALLY");
+  dt_text(20, y + 3, &dt_font_micro, T->para, DT_LEFT, "#");
+  dt_text(48, y + 3, &dt_font_micro, T->para, DT_LEFT, "频率");
+  dt_text(222, y + 3, &dt_font_micro, T->para, DT_RIGHT, "电平");
+  dt_text(292, y + 3, &dt_font_micro, T->para, DT_RIGHT, "功率 mW");
+  dt_text(312, y + 3, &dt_font_micro, T->para, DT_LEFT, "强度");
+  dt_text(DT_W - 16, y + 3, &dt_font_micro, T->para, DT_RIGHT, "常见用途");
   y += 20;
   if (!m->n_peaks)
-    dt_text(DT_W / 2, y + 18, &dt_font_body, T->muted, DT_CENTER,
-            m->note ? m->note : m->n_trace ? "No signals above the noise" : "Measuring ...");
+    dt_text(DT_W / 2, y + 18, &dt_font_micro, T->muted, DT_CENTER,
+            m->note ? m->note : m->n_trace ? "未发现高于底噪的信号" : "测量中...");
   int shown = m->n_peaks;
   int room = ((m->banner ? EZ_KEYS_Y - 24 : EZ_KEYS_Y) - y) / rh;
   if (shown > room) shown = room;
@@ -597,20 +620,20 @@ static void build_scan(const ez_model_t *m) {
     if (sel) { dt_rect(0, y, DT_W, rh - 1, T->panel); dt_rect(0, y, 6, rh - 1, T->accent); }
     int ty = y + 3;
     ez_fmt_uint(buf, i + 1);
-    dt_text(20, ty, &dt_font_bodyb, sel ? T->accent_text : T->muted, DT_LEFT, dt_strdup(buf));
+    dt_text(20, ty, &dt_font_micro, sel ? T->accent_text : T->muted, DT_LEFT, dt_strdup(buf));
     ez_fmt_freq(buf, p->freq, 4);
-    dt_text(48, ty, &dt_font_bodyb, sel ? T->accent_text : T->strong, DT_LEFT, dt_strdup(buf));
+    dt_text(48, ty, &dt_font_micro, sel ? T->accent_text : T->strong, DT_LEFT, dt_strdup(buf));
     char *e = ez_fmt_fixed(buf, p->level, 1); cat(e, " dBm");
-    dt_text(222, ty, &dt_font_body, T->text, DT_RIGHT, dt_strdup(buf));
+    dt_text(222, ty, &dt_font_micro, T->text, DT_RIGHT, dt_strdup(buf));
     ez_fmt_mw(buf, p->level, false);            // the unit is in the heading
-    dt_text(292, ty, &dt_font_body, T->text, DT_RIGHT, dt_strdup(buf));
+    dt_text(292, ty, &dt_font_micro, T->text, DT_RIGHT, dt_strdup(buf));
     // strength bar from -120 to -20 dBm
     float t = (p->level + 120.0f) / 100.0f;
     if (t < 0) t = 0;
     if (t > 1) t = 1;
     dt_rect(312, y + 7, 60, 7, T->border);
     dt_rect(312, y + 7, (int)(t * 60), 7, T->accent);
-    if (p->name) dt_text(DT_W - 16, ty, &dt_font_body, T->muted, DT_RIGHT, p->name);
+    if (p->name) dt_text(DT_W - 16, ty, &dt_font_micro, T->para, DT_RIGHT, p->name);
     dt_hline(0, y + rh - 1, DT_W, 1, T->rule);
   }
 }
@@ -620,7 +643,7 @@ static void gen_field(int y, int h, const char *label, const char *value, const 
                       const char *unit, bool sel) {
   if (sel) { dt_rect(0, y, GEN_W, h - 1, T->panel); dt_rect(0, y, 6, h - 1, T->accent); }
   dt_hline(0, y + h - 1, GEN_W, 1, T->rule);
-  dt_text(20, y + 8, &dt_font_small, sel ? T->accent_text : T->muted, DT_LEFT, label);
+  dt_text(20, y + 8, &dt_font_micro, sel ? T->accent_text : T->muted, DT_LEFT, label);
   int w = dt_text_width(f, value);
   int vy = y + 24 + (h - 24 - f->height) / 2;
   dt_text(18, vy, f, sel ? T->strong : T->text, DT_LEFT, value);
@@ -629,49 +652,49 @@ static void gen_field(int y, int h, const char *label, const char *value, const 
 
 static void build_gen(const ez_model_t *m) {
   int y = EZ_STATUS_H;
-  gen_field(y, 112, "FREQUENCY", m->gen_freq, &dt_font_huge, "MHz", m->gen_field == 0);
-  gen_field(y + 112, 68, "LEVEL", m->gen_level, &dt_font_title, "dBm", m->gen_field == 1);
-  gen_field(y + 180, 68, "MODULATION", m->gen_mod, &dt_font_title, NULL, m->gen_field == 2);
+  gen_field(y, 112, "频率", m->gen_freq, &dt_font_huge, "MHz", m->gen_field == 0);
+  gen_field(y + 112, 68, "电平", m->gen_level, &dt_font_title, "dBm", m->gen_field == 1);
+  gen_field(y + 180, 68, "调制", m->gen_mod, &dt_font_title, NULL, m->gen_field == 2);
   // output state
   int x0 = GEN_W;
   dt_vline(x0, EZ_STATUS_H, EZ_KEYS_Y - EZ_STATUS_H, 1, T->border);
   int bx = x0 + 16, bw = DT_W - bx - 16, by = EZ_STATUS_H + 16, bh = 96;
   if (m->gen_on) dt_rect(bx, by, bw, bh, T->good);
   else dt_frame(bx, by, bw, bh, 2, T->border);
-  dt_text(bx + bw / 2, by + 14, &dt_font_small, m->gen_on ? T->on_accent : T->muted, DT_CENTER, "OUTPUT");
-  dt_text(bx + bw / 2, by + 36, &dt_font_title, m->gen_on ? T->on_accent : T->muted, DT_CENTER, m->gen_on ? "ON" : "OFF");
+  dt_text(bx + bw / 2, by + 14, &dt_font_micro, m->gen_on ? T->on_accent : T->muted, DT_CENTER, "输出");
+  dt_text(bx + bw / 2, by + 36, &dt_font_title, m->gen_on ? T->on_accent : T->muted, DT_CENTER, m->gen_on ? "开启" : "关闭");
   if (m->gen_step) {
-    dt_text(bx, by + bh + 16, &dt_font_small, T->muted, DT_LEFT, "JOG STEP");
-    dt_text(bx + bw, by + bh + 14, &dt_font_bodyb, T->accent_text, DT_RIGHT, m->gen_step);
+    dt_text(bx, by + bh + 16, &dt_font_micro, T->para, DT_LEFT, "滚轮步进");
+    dt_text(bx + bw, by + bh + 14, &dt_font_micro, T->accent_text, DT_RIGHT, m->gen_step);
   }
-  if (m->note) wrap(bx, by + bh + 44, bw, &dt_font_small, T->para, m->note, 16);
+  if (m->note) wrap(bx, by + bh + 44, bw, &dt_font_micro, T->para, m->note, 16);
 }
 
 static void port_box(int x, int y, const char *name, const char *sub) {
   dt_rect(x, y, 96, 44, T->panel);
   dt_frame(x, y, 96, 44, 2, T->accent);
-  dt_text(x + 48, y + 5, &dt_font_bodyb, T->accent_text, DT_CENTER, name);
-  dt_text(x + 48, y + 24, &dt_font_small, T->muted, DT_CENTER, sub);
+  dt_text(x + 48, y + 5, &dt_font_micro, T->accent_text, DT_CENTER, name);
+  dt_text(x + 48, y + 24, &dt_font_micro, T->para, DT_CENTER, sub);
 }
 
 // Filter Test reference: the noise source straight into RF. m->verdict: progress line
 static void build_normalize(const ez_model_t *m) {
   int y = EZ_STATUS_H + 20;
-  dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "Noise source straight to RF");
+  dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "噪声源直连 RF");
   int ax = 60, bx = 300, py = y + 52;
-  port_box(ax, py, "NOISE", "source");
-  port_box(bx, py, "RF", "tinySA input");
+  port_box(ax, py, "噪声", "信号源");
+  port_box(bx, py, "RF", "仪器输入");
   int16_t c[8] = {(int16_t)(ax + 48), (int16_t)(py + 44), (int16_t)(ax + 48), (int16_t)(py + 76),
                   (int16_t)(bx + 48), (int16_t)(py + 76), (int16_t)(bx + 48), (int16_t)(py + 44)};
   dt_polyline(c, 4, 4, T->accent);
-  dt_text((ax + bx + 96) / 2, py + 82, &dt_font_small, T->muted, DT_CENTER,
-          "the cables and adapters the filter will use, without the filter");
+  dt_text((ax + bx + 96) / 2, py + 82, &dt_font_micro, T->para, DT_CENTER,
+          "使用相同线缆和转接头，暂不接入滤波器");
   int ny = py + 106;
   if (m->verdict) {
-    dt_text(24, ny, &dt_font_bodyb, m->verdict_warn ? T->warn : T->accent_text, DT_LEFT, m->verdict);
+    dt_text(24, ny, &dt_font_micro, m->verdict_warn ? T->warn : T->accent_text, DT_LEFT, m->verdict);
     ny += 24;
   }
-  if (m->note) wrap(24, ny, DT_W - 48, &dt_font_body, T->para, m->note, 19);
+  if (m->note) wrap(24, ny, DT_W - 48, &dt_font_micro, T->para, m->note, 19);
 }
 
 // Self test. Before it runs: the cable from CAL to RF. Then: a headline (m->verdict),
@@ -679,18 +702,18 @@ static void build_normalize(const ez_model_t *m) {
 static void build_selftest(const ez_model_t *m) {
   if (!m->st_n) {
     int y = EZ_STATUS_H + 20;
-    dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "Connect CAL to RF");
+    dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "请将 CAL 接到 RF");
     int ax = 60, bx = 300, py = y + 52;
-    port_box(ax, py, "CAL", "output");
-    port_box(bx, py, "RF", "input");
+    port_box(ax, py, "CAL", "输出");
+    port_box(bx, py, "RF", "输入");
     int16_t c[8] = {(int16_t)(ax + 48), (int16_t)(py + 44), (int16_t)(ax + 48), (int16_t)(py + 76),
                     (int16_t)(bx + 48), (int16_t)(py + 76), (int16_t)(bx + 48), (int16_t)(py + 44)};
     dt_polyline(c, 4, 4, T->accent);
-    dt_text((ax + bx + 96) / 2, py + 82, &dt_font_small, T->muted, DT_CENTER, "the short cable that came with the tinySA");
-    if (m->note) wrap(24, py + 106, DT_W - 48, &dt_font_body, T->para, m->note, 19);
+    dt_text((ax + bx + 96) / 2, py + 82, &dt_font_micro, T->para, DT_CENTER, "使用随仪器附带的短线");
+    if (m->note) wrap(24, py + 106, DT_W - 48, &dt_font_micro, T->para, m->note, 19);
     return;
   }
-  static const char *const word[4] = {"WAITING", "PASS", "FAIL", "CRITICAL"};
+  static const char *const word[4] = {"等待", "通过", "失败", "严重"};
   int y = EZ_STATUS_H + 8;
   if (m->verdict)
     dt_text(16, y, &dt_font_big, m->verdict_good ? T->good : m->verdict_warn ? T->warn : T->accent_text,
@@ -708,13 +731,13 @@ static void build_selftest(const ez_model_t *m) {
     dt_color_t c = cur ? T->accent_text : st == 1 ? T->good : st == 2 ? T->warn : st == 3 ? T->accent : T->muted;
     if (cur) dt_rect(x, ry, cw - 1, rh - 1, T->panel);
     char *e = ez_fmt_uint(num, i + 1); (void)e;
-    dt_text(x + 34, ry + (rh - dt_font_body.height) / 2, &dt_font_bodyb, T->text, DT_RIGHT, dt_strdup(num));
+    dt_text(x + 34, ry + (rh - dt_font_micro.height) / 2, &dt_font_micro, T->text, DT_RIGHT, dt_strdup(num));
     int tx = x + 46;
-    const char *w = cur ? "RUNNING" : word[st];
-    dt_text(tx, ry + (rh - dt_font_body.height) / 2, &dt_font_bodyb, c, DT_LEFT, w);
+    const char *w = cur ? "运行中" : word[st];
+    dt_text(tx, ry + (rh - dt_font_micro.height) / 2, &dt_font_micro, c, DT_LEFT, w);
     if (!cur && st >= 2 && m->st_cause[i] && m->st_cause[i][0])
-      dt_text(tx + dt_text_width(&dt_font_bodyb, w) + 10, ry + (rh - dt_font_small.height) / 2,
-              &dt_font_small, T->para, DT_LEFT, m->st_cause[i]);
+      dt_text(tx + dt_text_width(&dt_font_micro, w) + 10, ry + (rh - dt_font_micro.height) / 2,
+              &dt_font_micro, T->para, DT_LEFT, m->st_cause[i]);
     dt_hline(x, ry + rh - 1, cw - 1, 1, T->rule);
   }
   dt_vline(cw - 1, y - 4, rows * rh + 4, 1, T->border);
@@ -727,9 +750,9 @@ static void build_selftest(const ez_model_t *m) {
 static void build_txdetail(const ez_model_t *m) {
   char buf[24];
   int y = EZ_STATUS_H + 4;
-  dt_text(14, y + 2, &dt_font_small, T->muted, DT_LEFT, "HARMONIC");
-  dt_text(96, y + 2, &dt_font_small, T->muted, DT_LEFT, "FREQUENCY");
-  dt_text(330, y + 2, &dt_font_small, T->muted, DT_RIGHT, "LEVEL");
+  dt_text(14, y + 2, &dt_font_micro, T->para, DT_LEFT, "谐波");
+  dt_text(96, y + 2, &dt_font_micro, T->para, DT_LEFT, "频率");
+  dt_text(330, y + 2, &dt_font_micro, T->para, DT_RIGHT, "电平");
   int bx = 342, bw = DT_W - bx - 12;
   y += 20;
   dt_hline(0, y - 1, DT_W, 1, T->border);
@@ -738,12 +761,12 @@ static void build_txdetail(const ez_model_t *m) {
   if (rh > 34) rh = 34;
   float lim = isnan(m->limit) ? -200 : m->limit;
   for (int k = 0; k < m->hn; k++) {
-    int ry = y + k * rh, ty = ry + (rh - dt_font_big.height) / 2, sy = ry + (rh - dt_font_body.height) / 2;
+    int ry = y + k * rh, ty = ry + (rh - dt_font_big.height) / 2, sy = ry + (rh - dt_font_micro.height) / 2;
     char *p = ez_fmt_uint(buf, k + 1); cat(p, "H");
     dt_text(18, ty, &dt_font_big, k ? T->strong : T->accent_text, DT_LEFT, dt_strdup(buf));
-    if (m->hf[k]) { ez_fmt_freq(buf, m->hf[k], 4); dt_text(96, sy, &dt_font_body, T->text, DT_LEFT, dt_strdup(buf)); }
+    if (m->hf[k]) { ez_fmt_freq(buf, m->hf[k], 4); dt_text(96, sy, &dt_font_micro, T->text, DT_LEFT, dt_strdup(buf)); }
     if (!m->hval[k]) {
-      dt_text(330, sy, &dt_font_body, T->muted, DT_RIGHT, m->hf[k] ? "not measured" : "-");
+      dt_text(330, sy, &dt_font_micro, T->muted, DT_RIGHT, m->hf[k] ? "未测量" : "-");
     } else {
       float dbc = m->hdbm[k] - m->hdbm[0];
       bool high = k && dbc > lim;
@@ -752,8 +775,8 @@ static void build_txdetail(const ez_model_t *m) {
       if (k == 0) ez_fmt_fixed(buf, m->hdbm[0], 1);
       else ez_fmt_fixed(buf, dbc, 0);
       const char *unit = k == 0 ? "dBm" : "dBc";
-      int uw = dt_text_width(&dt_font_body, unit);
-      dt_text(330, sy, &dt_font_body, T->muted, DT_RIGHT, unit);
+      int uw = dt_text_width(&dt_font_micro, unit);
+      dt_text(330, sy, &dt_font_micro, T->muted, DT_RIGHT, unit);
       dt_text(330 - uw - 6, ty, &dt_font_big, k == 0 ? T->strong : high ? T->warn : T->good, DT_RIGHT, dt_strdup(buf));
       float t = (dbc + 80.0f) / 80.0f;
       if (t < 0.02f) t = 0.02f;
@@ -768,13 +791,13 @@ static void build_txdetail(const ez_model_t *m) {
     int lx = bx + (int)((lim + 80.0f) / 80.0f * bw);
     dt_vdash(lx, y - 2, n * rh + 2, 1, 4, 3, T->warn);
     ez_fmt_fixed(buf, lim, 0);
-    dt_text(lx, EZ_STATUS_H + 6, &dt_font_small, T->warn, DT_CENTER, dt_strdup(buf));
+    dt_text(lx, EZ_STATUS_H + 6, &dt_font_micro, T->warn, DT_CENTER, dt_strdup(buf));
   }
   int sy = y + n * rh + 6;
   if (m->verdict)
-    dt_text(14, sy, &dt_font_bodyb, m->verdict_good ? T->good : m->verdict_warn ? T->warn : T->text, DT_LEFT, m->verdict);
+    dt_text(14, sy, &dt_font_micro, m->verdict_good ? T->good : m->verdict_warn ? T->warn : T->text, DT_LEFT, m->verdict);
   if (m->sub)
-    dt_text(DT_W - 12, sy + 1, &dt_font_body, T->para, DT_RIGHT, m->sub);
+    dt_text(DT_W - 12, sy + 1, &dt_font_micro, T->para, DT_RIGHT, m->sub);
 }
 
 // Keypad: 4 x 4 keys under the value
@@ -784,7 +807,7 @@ const uint8_t ez_kp_order[16] = {
   1, 2, 3, EZ_KP_MHZ,
   0, EZ_KP_DOT, EZ_KP_CANCEL, EZ_KP_KHZ };
 static const char *const kp_label[EZ_KP_COUNT] = {
-  "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "DEL", "GHz", "MHz", "kHz", "CANCEL" };
+  "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "删除", "GHz", "MHz", "kHz", "取消" };
 #define KP_Y 96
 #define KP_H ((DT_H - KP_Y) / 4)
 #define KP_W (DT_W / 4)
@@ -798,7 +821,7 @@ int ez_keypad_at(int x, int y) {
 
 static void build_keypad(const ez_model_t *m) {
   int y = EZ_STATUS_H;
-  dt_text(20, y + 10, &dt_font_small, T->muted, DT_LEFT, m->kp_hint ? m->kp_hint : "TYPE THE FREQUENCY, THEN ITS UNIT");
+  dt_text(20, y + 10, &dt_font_micro, T->para, DT_LEFT, m->kp_hint ? m->kp_hint : "输入频率，再选择单位");
   dt_rect(14, y + 30, DT_W - 28, 40, T->panel);
   dt_frame(14, y + 30, DT_W - 28, 40, 1, T->accent);
   dt_text(DT_W - 26, y + 36, &dt_font_title, T->strong, DT_RIGHT, m->kp_value && m->kp_value[0] ? m->kp_value : "0");
@@ -811,16 +834,16 @@ static void build_keypad(const ez_model_t *m) {
     int bx = x + 3, by = ky + 3, bw = KP_W - 6, bh = KP_H - 6;
     if (sel) dt_rect(bx, by, bw, bh, T->accent);
     else { dt_rect(bx, by, bw, bh, T->panel); dt_frame(bx, by, bw, bh, 1, unit ? T->accent : T->border); }
-    const dt_font_t *f = k <= EZ_KP_DOT ? &dt_font_title : &dt_font_bodyb;
+    const dt_font_t *f = k <= EZ_KP_DOT ? &dt_font_title : &dt_font_key;
     if (k == EZ_KP_GHZ || k == EZ_KP_MHZ || k == EZ_KP_KHZ) f = &dt_font_big;
     dt_text(x + KP_W / 2, ky + (KP_H - f->height) / 2, f, sel ? T->on_accent : unit ? T->accent_text : T->text,
-            DT_CENTER, m->kp_plain && k == EZ_KP_MHZ ? "OK" : kp_label[k]);
+            DT_CENTER, m->kp_plain && k == EZ_KP_MHZ ? "确定" : kp_label[k]);
   }
 }
 
 static void build_soon(const ez_model_t *m) {
   dt_text(DT_W / 2, 110, &dt_font_title, T->strong, DT_CENTER, m->title);
-  dt_text(DT_W / 2, 160, &dt_font_body, T->para, DT_CENTER, "This screen comes in a later EasySA version.");
+  dt_text(DT_W / 2, 160, &dt_font_micro, T->para, DT_CENTER, "此功能将在后续版本中提供");
 }
 
 static void message(const ez_model_t *m) {
@@ -842,8 +865,8 @@ static void build_info(const ez_model_t *m) {
   y += 8;
   dt_hline(x, y, DT_W - 2 * x, 1, T->rule);
   y += 10;
-  if (m->info) y += wrap(x, y, DT_W - 2 * x, &dt_font_body, T->para, m->info, 19) + 8;
-  if (m->info2) wrap(x, y, DT_W - 2 * x, &dt_font_body, T->para, m->info2, 19);
+  if (m->info) y += wrap(x, y, DT_W - 2 * x, &dt_font_micro, T->para, m->info, 19) + 8;
+  if (m->info2) wrap(x, y, DT_W - 2 * x, &dt_font_micro, T->para, m->info2, 19);
 }
 
 // The greeting at power on: two lines in a box, the first n0 / n1 letters, a cursor
@@ -859,12 +882,41 @@ void ez_build_greeting(int theme, const char *l0, int n0, const char *l1, int n1
   char b[48];
   for (int i = 0; i < 2; i++) {
     int k = n[i] < (int)sizeof b - 1 ? n[i] : (int)sizeof b - 1;
+    while (k && ((uint8_t)l[i][k] & 0xC0) == 0x80) k--;
     memcpy(b, l[i], k);
     b[k] = 0;
     int ty = y + 26 + i * 40;
     if (k) dt_text(x + 24, ty, &dt_font_big, T->accent_text, DT_LEFT, dt_strdup(b));
     if (cur == i) dt_rect(x + 24 + (k ? dt_text_width(&dt_font_big, b) + 3 : 0), ty + 2, 12, 20, T->accent);
   }
+}
+
+void ez_build_touchcal(int step, int steps, int x, int y, const char *name) {
+  static const uint8_t cross[] = {8,0,73,0,42,0,8,0,247,128,8,0,42,0,73,0,8,0};
+  dt_gfx_begin(DT_RGB(0,0,0));
+  dt_bits(x-4,y-4,cross,9,2,1,DT_RGB(255,255,255));
+  char text[80]; char *p=cat(text,"触摸校准：");p=ez_fmt_uint(p,step);p=cat(p," / ");ez_fmt_uint(p,steps);
+  dt_text(240,200,&dt_font_micro,DT_RGB(255,255,255),DT_CENTER,dt_strdup(text));
+  p=cat(text,"请轻触");p=cat(p,name);cat(p,"的十字");
+  dt_text(240,220,&dt_font_micro,DT_RGB(255,255,255),DT_CENTER,dt_strdup(text));
+}
+
+void ez_build_update(const char *current, const char *next, int percent) {
+  dt_color_t white=DT_RGB(255,255,255);char text[96];
+  dt_gfx_begin(DT_RGB(0,0,0));
+  dt_text(240,8,&dt_font_micro,white,DT_CENTER,"固件更新");
+  cat(cat(text,"当前："),current);dt_text(240,30,&dt_font_micro,white,DT_CENTER,dt_strdup(text));
+  cat(cat(text,"新版："),next);dt_text(240,50,&dt_font_micro,white,DT_CENTER,dt_strdup(text));
+  dt_text(240,74,&dt_font_micro,white,DT_CENTER,"请勿关机或拔出 SD 卡，完成后自动重启");
+  dt_frame(38,128,404,28,2,white);dt_rect(40,130,400,24,DT_RGB(64,64,64));
+  if (percent < 0) percent = 0;
+  if (percent > 100) percent = 100;
+  dt_rect(40,130,percent*4,24,DT_RGB(0,128,255));
+  dt_text(240,162,&dt_font_micro,white,DT_CENTER,"蓝色：写入　黄色：重试　红色：错误");
+  dt_text(240,188,&dt_font_micro,white,DT_CENTER,"未插卡时请重新插入，更新将继续");
+  dt_text(240,216,&dt_font_micro,white,DT_CENTER,"绿色：完成并重启");
+  dt_text(240,258,&dt_font_micro,white,DT_CENTER,"若更新中断后无法启动，请按住滚轮开机");
+  dt_text(240,280,&dt_font_micro,white,DT_CENTER,"进入 DFU 模式后，用电脑恢复固件");
 }
 
 void ez_build(const ez_model_t *m) {

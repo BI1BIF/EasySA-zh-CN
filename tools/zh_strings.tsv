@@ -1,0 +1,294 @@
+Signal Check	信号检测
+Band Scan	频段扫描
+Transmitter Check	发射检测
+Signal Generator	信号发生器
+Filter Test	滤波器测试
+Settings	设置
+MAIN MENU	主菜单
+SIGNAL CHECK	信号检测
+BAND SCAN	频段扫描
+TRANSMITTER CHECK	发射检测
+SIGNAL GENERATOR	信号发生器
+FILTER TEST	滤波器测试
+SETTINGS	设置
+UP	上移
+DOWN	下移
+OPEN	打开
+BACK	返回
+MENU	菜单
+CHANGE	修改
+CHOOSE	选择
+CLOSE	关闭
+CANCEL	取消
+OK	确定
+DONE	完成
+START	开始
+STOP	停止
+RESET	重置
+LIVE	实时
+HOLD	保持
+HELD	已保持
+MAX HOLD	峰值保持
+CHECK	检测
+LIST	列表
+WATERFALL	瀑布图
+DISPLAY	旋转屏幕
+SAVE BMP	存图片
+SAVE CSV	存数据
+FREQUENCY	频率
+FREQ	频率
+LEVEL	电平
+MODULATION	调制
+OUTPUT	输出
+ON	开启
+OFF	关闭
+off	关闭
+JOG STEP	滚轮步进
+FIELD	选项
+STEP	步进
+LEVEL AT PEAK	峰值电平
+TARGET	目标频率
+PEAK AT	峰值频率
+OFFSET	频偏
+SPAN	跨度
+SPAN  (PRESS JOG)	跨度 (按滚轮切换)
+MEASURING	测量中
+NO SIGNAL	无信号
+VERY WEAK	极弱
+WEAK	较弱
+MEDIUM	中等
+GOOD	良好
+STRONG	较强
+POWER mW	功率 mW
+STRENGTH	强度
+USUALLY	常见用途
+No signals above the noise	未发现高于底噪的信号
+Measuring ...	测量中...
+Very strong signal: put an attenuator before the RF input	信号过强，请在 RF 输入端加衰减器
+BAND	频段
+ATT	衰减
+LIMIT	限值
+EXT ATT 	外接衰减 
+NO EXT ATT	未接衰减器
+FUNDAMENTAL  (1H)	基波 (1H)
+limit 	限值 
+EXTERNAL ATTENUATOR  (JOG)	外接衰减 (滚轮调整)
+AT THE RF INPUT	RF 输入电平
+WORST	最差值
+MARGIN	余量
+CLEAN	谐波合格
+HARMONICS HIGH	谐波过高
+INCOMPLETE	测量不完整
+INPUT TOO STRONG	输入过强
+TINYSA HARMONICS	仪器自身谐波
+ATT TEST	衰减测试
+ATT TEST 	衰减测试 
+ATT TEST OK	衰减测试通过
+HARMONICS	谐波详情
+HARMONIC	谐波
+STOP TEST	停止测试
+DANGER: over 0 dBm at the RF input (max +6). Add attenuation now	危险：输入超过 0 dBm，请立即增加衰减
+ATT TEST running: keep the transmitter keyed	衰减测试中，请保持发射
+ATT TEST: the tinySA makes harmonics. Add external attenuation	检测到仪器自身谐波，请增加外接衰减
+Over -10 dBm at the input: add attenuation, or ATT TEST (tap the bars)	输入超过 -10 dBm，请加衰减或轻触柱状图测试
+Key the transmitter on 	请在此频段发射 
+Harmonic 	谐波 
+ of 	 / 
+ at 	 频率 
+, internal 	，内置衰减 
+ATT TEST OK: changed 	测试通过，最大变化 
+ dB at most	 dB
+H changed 	H 变化 
+ dB with 10 dB more inside	 dB (内置衰减增加 10 dB)
+ATT TEST stopped: keep the PTT pressed	测试停止，请保持按住 PTT
+ATT TEST: key the transmitter first	请先开始发射再测试
+ATT TEST: over 0 dBm, add attenuation	输入超过 0 dBm，请增加衰减
+worst 	最差 
+,  margin 	，余量 
+higher ones: above the range of the tinySA	更高次谐波超出仪器范围
+SQUARE WAVE	方波
+SINE	正弦波
+Level 	电平 
+ to 	 至 
+Above 800 MHz: square wave, level not calibrated.	800 MHz 以上为方波，电平未校准。
+Jog changes the marked value. Tap OUTPUT to switch it on or off.	滚轮调整选中值，轻触输出按钮开关信号。
+REFERENCE	参考
+Range 	范围 
+. Press REFERENCE, wait, then put the filter in.	。先测参考，再接入滤波器。
+MEASURING THE REFERENCE  	参考测量中 
+NORMALIZED	已归一化
+MEASURE	测量
+3 dB WIDTH	3 dB 带宽
+Weak reference: is the noise source on? Press REFERENCE again	参考信号弱，请开启噪声源后重测参考
+MEASURING 	测量中 
+MEASURE starts again after a change	修改后按测量重新开始
+INSERTION LOSS	插入损耗
+BAND PASS	带通
+centre 	中心 
+3 dB EDGES	3 dB 边界
+40 dB WIDTH	40 dB 带宽
+SHAPE FACTOR 40 / 3	矩形系数 40/3
+outside the range	超出范围
+LOW PASS	低通
+HIGH PASS	高通
+CORNER (	截止点 (
+the other edge is outside the range	另一侧边界超出范围
+3 dB AT	3 dB 频率
+40 dB AT	40 dB 频率
+FLAT	平坦
+no -3 dB edge in the range: widen it, or is the filter in?	未找到 -3 dB 边界，请扩大范围或检查滤波器
+Noise source straight to RF	噪声源直连 RF
+NOISE	噪声
+source	信号源
+tinySA input	仪器输入
+the cables and adapters the filter will use, without the filter	使用相同线缆和转接头，暂不接入滤波器
+Connect CAL to RF	请将 CAL 接到 RF
+output	输出
+input	输入
+the short cable that came with the tinySA	使用随仪器附带的短线
+WAITING	等待
+PASS	通过
+FAIL	失败
+CRITICAL	严重
+RUNNING	运行中
+not measured	未测量
+ failed	项失败
+pass	通过
+SELF TEST	自检
+The tinySA checks itself with its own test signal; this takes a while. 	仪器使用内部信号进行自检，请稍候。
+Your settings and calibration stay as they are. Then press START.	设置与校准保留，接好线后按开始。
+RUNNING TEST 	正在测试 
+ OF 	 / 
+ALL PASSED. TOUCH THE SCREEN	全部通过，轻触屏幕继续
+ TESTS FAILED	项测试失败
+STOPPED BEFORE THE END	测试已中止
+ALL 	全部 
+ TESTS PASSED	项测试通过
+AGAIN	重测
+DATE	日期
+TIME	时间
+Type 8 digits: YYYYMMDD	输入8位日期 YYYYMMDD
+Not a valid date	日期无效
+Type 4 digits: HHMM	输入4位时间 HHMM
+Not a valid time	时间无效
+The clock is set	时钟已设置
+Stop must be above start	终止频率必须高于起始频率
+TYPE THE DATE: YYYYMMDD, THEN OK.  NOW 	输入日期 YYYYMMDD 后确定，当前 
+TYPE THE TIME: HHMM, THEN OK.  NOW 	输入时间 HHMM 后确定，当前 
+The tinySA is busy: try again.	仪器忙，请稍后重试
+No SD card inserted.	未插入 SD 卡
+SD card error.	SD 卡错误
+SD card, %d MB	SD 卡，%d MB
+USB DISK	USB 磁盘
+Touch the screen or press the jog to go back.	轻触屏幕或按滚轮返回
+The SD card is a USB drive	SD 卡已连接电脑
+Copy the files on the computer. Measuring is stopped. When you are done, eject 	可在电脑上复制文件，测量已暂停。完成后先弹出磁盘，
+the drive on the computer, then touch the screen or press the jog.	再轻触屏幕或按滚轮返回。
+No SD card inserted	未插入 SD 卡
+SD card error	SD 卡错误
+No .bin file on the SD card	SD 卡中没有 .bin 固件
+INSTALL FIRMWARE	安装固件
+Checking the file ...	正在检查文件...
+This takes a few seconds.	请稍候
+Theme	主题
+IARU region (band limits)	IARU 分区 (频段范围)
+Date and time	日期与时间
+Ultra mode (above 800 MHz)	Ultra 模式 (800 MHz 以上)
+Self test	自检
+Touch calibration	触摸校准
+5 points	五点校准
+Greeting at power on	开机问候
+SD card as USB drive	SD 卡连接电脑
+Install firmware from SD card	从 SD 卡安装固件
+Firmware update (DFU)	固件更新 (DFU)
+press again	再次按下
+Installed: 	当前：
+New: 	新版：
+INSTALL FIRMWARE?	安装此固件？
+Settings and calibration are kept. It takes about 15 seconds, then the 	保留设置和校准，约需15秒，随后自动重启。
+tinySA restarts. Do not switch it off meanwhile.	更新期间请勿关机。
+INSTALL	安装
+INSTALL FIRMWARE: FILE	安装固件：选择文件
+TRANSMITTER CHECK: GROUP	发射检测：类别
+BAND SCAN: GROUP	频段扫描：类别
+ISM, cellular	ISM、移动通信
+your own start and stop	自行设置起止频率
+Custom range	自定义范围
+TRANSMITTER CHECK: CUSTOM	发射检测：自定义
+BAND SCAN: CUSTOM	频段扫描：自定义
+Stop	终止频率
+Start	起始频率
+Use this range	使用此范围
+set start and stop first	请先设置起止频率
+TRANSMITTER CHECK: BAND	发射检测：频段
+BAND SCAN: BAND	频段扫描：频段
+%d bands  >	%d 个频段 >
+TRANSMITTER CHECK: CELLULAR	发射检测：移动通信
+BAND SCAN: CELLULAR	频段扫描：移动通信
+TRANSMITTER CHECK: ISM	发射检测：ISM
+BAND SCAN: ISM	频段扫描：ISM
+How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.	选择频率，查看信号强度和频偏。
+Which signals are in a band? The strongest ones, in a list. Pick one to check it.	列出频段内的强信号，选中后查看详情。
+A transmitter's power and its harmonics 2H to 6H, through an attenuator. Clean or not, against a limit.	经衰减器测量发射功率及2至6次谐波，与限值比较。
+A test signal from the CAL port: frequency, level, AM or FM. It always starts switched off.	从 CAL 端输出测试信号，可调频率、电平与调制。默认关闭。
+The response of a filter, with a noise source: reference first, then the filter in between.	用噪声源测量滤波器响应，先测参考，再接入滤波器。
+Theme, Ultra mode, self test, touch calibration, firmware update.	主题、Ultra 模式、自检、触摸校准和固件更新。
+TURN THE DISPLAY?	旋转屏幕？
+The screen turns upside down.	屏幕将旋转180度。
+The touch and the jog turn with it. To turn it back, press DISPLAY again. 	触摸与滚轮随之旋转，再按旋转屏幕即可恢复。
+The setting is kept over power off.	关机后保留此设置。
+TURN	旋转
+Set start and stop first	请先设置起止频率
+START FREQUENCY	起始频率
+STOP FREQUENCY	终止频率
+Saved %s	已保存 %s
+Could not write the file	文件写入失败
+REMOTE	远程控制
+Controlled by	当前由
+remote computer	电脑控制
+A program on the computer uses the tinySA. Touch the screen or press the jog 	电脑程序正在使用仪器，轻触屏幕或按滚轮
+to use it here again.	可恢复本机操作。
+ORANGE	橙色
+BLUE	蓝色
+NIGHT	夜间
+DAY	日间
+PHOSPHOR	荧光
+Amateur HF	业余短波
+Amateur VHF / UHF	业余 VHF/UHF
+Radio and devices	广播与设备
+Cellular network	移动通信
+1 Europe, Africa	1 欧洲、非洲
+2 Americas	2 美洲
+3 Asia, Pacific	3 亚洲、太平洋
+Custom	自定义
+FM radio	调频广播
+Airband	航空频段
+Emergency	应急
+SSB calling	SSB 呼叫
+FM calling	FM 呼叫
+Repeater	中继
+ISM device	ISM 设备
+Turn on Ultra mode in Settings to scan this band	扫描此频段前，请在设置中开启 Ultra 模式
+This band is above 	此频段高于 
+POWER IN MILLIWATT (mW)	功率单位说明 (mW)
+ means: times ten to the power 	表示乘以10的此数次方 
+. Move the decimal point 	，小数点左移 
+ places to the left.	位。
+Every 10 dB is a factor of ten: 0 dBm = 1 mW, -10 dBm = 0.1 mW, -20 dBm = 0.01 mW 	每10 dB相差10倍：0 dBm=1 mW，-10 dBm=0.1 mW，-20 dBm=0.01 mW
+(1e-2), -30 dBm = 0.001 mW (1e-3) ... -100 dBm = 1e-10 mW. Tap to close.	，-30 dBm=0.001 mW，以此类推。轻触关闭。
+DEL	删除
+TYPE THE FREQUENCY, THEN ITS UNIT	输入频率，再选择单位
+This screen comes in a later EasySA version.	此功能将在后续版本中提供
+GREETINGS PROFESSOR FALKEN.	欢迎使用 EasySA 中文版
+SHALL WE PLAY A GAME?	开始探索无线电世界
+TOUCH CALIBRATION: %d OF %d	触摸校准：%d / %d
+TOUCH THE CROSS %s	请轻触%s的十字
+UPPER LEFT	左上角
+UPPER RIGHT	右上角
+LOWER RIGHT	右下角
+LOWER LEFT	左下角
+IN THE MIDDLE	中央
+TOUCH CALIBRATION SAVED	触摸校准已保存
+LARGEST ERROR %d PIXELS	最大误差 %d 像素
+NOT SAVED: A TOUCH MISSED ITS CROSS	未保存：触点偏离十字
+THE OLD CALIBRATION STAYS. TRY AGAIN	保留原校准，请重试

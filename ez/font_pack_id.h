@@ -1,0 +1,2 @@
+#define FONT_PACK_SIZE 132045u
+#define FONT_PACK_CRC 0x793b7e8cu

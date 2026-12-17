@@ -182,3 +182,5 @@ char *ez_fmt_fixed(char *p, float v, int decimals);
 char *ez_fmt_power(char *p, float dbm);
 char *ez_fmt_mw(char *p, float dbm, bool unit);
 char *ez_fmt_freq(char *p, ez_freq_t hz, int decimals);      // "433.920 MHz"
+void ez_build_touchcal(int step, int steps, int x, int y, const char *name);
+void ez_build_update(const char *current, const char *next, int percent);

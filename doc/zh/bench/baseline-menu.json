@@ -1,0 +1,18 @@
+[
+  {
+    "command": "jog up",
+    "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=3863 misses=117 reads=117 bytes=11416 draw_ms=225 max_ms=225 size=132045 suspended=0\r\nch> "
+  },
+  {
+    "command": "jog down",
+    "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=4143 misses=161 reads=161 bytes=15762 draw_ms=220 max_ms=225 size=132045 suspended=0\r\nch> "
+  },
+  {
+    "command": "jog up",
+    "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=4434 misses=209 reads=209 bytes=20480 draw_ms=225 max_ms=225 size=132045 suspended=0\r\nch> "
+  },
+  {
+    "command": "jog down",
+    "fontinfo": "fontinfo\r\nfont status=1 crc=793B7E8C hits=4714 misses=253 reads=253 bytes=24826 draw_ms=220 max_ms=225 size=132045 suspended=0\r\nch> "
+  }
+]
